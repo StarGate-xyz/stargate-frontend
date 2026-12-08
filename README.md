@@ -4,8 +4,8 @@ The product surface of **Stargate**, a non-custodial USDC payment processor on S
 
 | Repo | Role |
 | --- | --- |
-| [stargate-contracts](https://github.com/blesship/stargate-contracts) | Soroban contracts: compliance oracle, invoice escrow, 2-of-3 treasury |
-| [stargate-backend](https://github.com/blesship/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
+| [stargate-contracts](https://github.com/StarGate-xyz/stargate-contracts) | Soroban contracts: compliance oracle, invoice escrow, 2-of-3 treasury |
+| [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
 | **stargate-frontend** (this repo) | Merchant dashboard, hosted checkout, embeddable widget |
 
 ## Status
