@@ -1,0 +1,35 @@
+/** Shapes from the Stargate API contract (stargate-backend/docs/API.md). */
+export type Merchant = { id: string; name: string; email: string; stellar_address: string | null; created_at: string };
+
+export type Stats = {
+  paid_usdc: string; paid_count: number; pending_count: number; attention_count: number;
+  has_api_key: boolean; has_webhook: boolean;
+};
+
+export type InvoiceStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
+
+export type Invoice = {
+  id: string; amount_usdc: string; description: string | null; reference: string | null; status: InvoiceStatus;
+  muxed_address: string; destination: string; payment_url: string; expires_at: string; paid_at: string | null;
+  payer: string | null; payment_tx_hash: string | null; created_at: string;
+};
+
+export type PaymentOutcome = 'matched' | 'amount_mismatch' | 'late' | 'not_pending' | 'sender_blocked';
+export type Payment = { tx_hash: string; payer: string; amount_usdc: string; outcome: PaymentOutcome; ledger_closed_at: string };
+
+export type Network = { name: 'testnet' | 'public'; passphrase: string; horizon_url: string; usdc_issuer: string };
+export type CheckoutInvoice = Pick<Invoice,
+  'id' | 'amount_usdc' | 'description' | 'status' | 'muxed_address' | 'expires_at' | 'paid_at' | 'payment_tx_hash'
+> & { merchant_name: string };
+export type Checkout = { invoice: CheckoutInvoice; network: Network };
+export type Prepared = { xdr: string; network_passphrase: string };
+
+export type ApiKey = { id: string; name: string; prefix: string; last_used_at: string | null; created_at: string };
+
+export const WEBHOOK_EVENTS = ['invoice.paid', 'invoice.expired', 'invoice.cancelled'] as const;
+export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+export type Webhook = { id: string; url: string; events: WebhookEvent[]; created_at: string };
+export type Delivery = {
+  id: string; event_type: string; invoice_id: string | null; status: 'pending' | 'delivered' | 'dead'; attempts: number;
+  response_code: number | null; last_error: string | null; next_attempt_at: string | null; delivered_at: string | null; created_at: string;
+};

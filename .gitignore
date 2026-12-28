@@ -6,3 +6,7 @@ dist/
 .env.*
 !.env.example
 coverage/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
