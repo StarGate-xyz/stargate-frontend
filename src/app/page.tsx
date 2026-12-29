@@ -31,7 +31,7 @@ export default function LandingPage() {
             <ol className="relative ml-4 space-y-10 border-l-2 border-line pl-8">
               <Step n={1} title="You create an invoice">Set an amount in the dashboard or through the API. You get a payment link and a QR code.</Step>
               <Step n={2} title="Your customer pays from their wallet">They open the link, connect Freighter or Albedo, and sign. Or they scan a code with a mobile wallet. The payment goes directly to your Stellar account.</Step>
-              <Step n={3} title="The ledger settles it">Stargate reads the payment from the Stellar ledger and matches it to the invoice. The amount has to be exact and on time. Nobody, including us, can mark an invoice paid by hand.</Step>
+              <Step n={3} title="The ledger settles it">Stargate reads the payment from the Stellar ledger and matches it to the invoice. The amount has to be exact and on time. There is no button or API call that marks an invoice paid.</Step>
               <Step n={4} title="Your server hears about it">A signed webhook tells your system the invoice is paid, so you can ship the order.</Step>
             </ol>
           </div>

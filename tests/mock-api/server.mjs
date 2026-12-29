@@ -160,8 +160,9 @@ const routes = [
     const m = currentOrKey(req);
     const q = query.get('q')?.toLowerCase();
     const status = query.get('status');
+    const attention = query.get('attention') === 'true';
     const limit = Number(query.get('limit') ?? 25);
-    const all = [...invoices.values()].reverse().filter((i) => i.merchant_id === m.id && (!status || i.status === status) &&
+    const all = [...invoices.values()].reverse().filter((i) => i.merchant_id === m.id && (!attention || i.payments.some((p) => p.outcome !== 'matched')) && (!status || i.status === status) &&
       (!q || i.id.startsWith(q) || i.reference?.toLowerCase().includes(q) || i.description?.toLowerCase().includes(q)));
     const from = query.get('cursor') ? all.findIndex((i) => i.id === query.get('cursor')) + 1 : 0;
     const page = all.slice(from, from + limit);

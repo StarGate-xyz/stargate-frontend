@@ -195,11 +195,17 @@ test('cancelling asks first, shows the wait, then the result', async ({ page }) 
 
 test('a payment that did not settle is explained', async ({ page }) => {
   await signUp(page);
+  await createInvoice(page);
   const { id } = await createInvoice(page);
   await ledger(page.request, id, { payments: [{ tx_hash: 'ab'.repeat(32), payer: Keypair.random().publicKey(), amount_usdc: '12.0000000', outcome: 'amount_mismatch', ledger_closed_at: new Date().toISOString() }] });
   await page.goto('/dashboard');
   await expect(page.getByText('One payment needs your attention')).toBeVisible();
-  await page.goto(`/dashboard/invoices/${id}`);
+  await page.getByRole('link', { name: 'Review invoices' }).click();
+  await expect(page.getByText('Showing invoices with a payment that didn’t settle them.')).toBeVisible();
+  const rows = page.locator('main a[href^="/dashboard/invoices/"]:not([href$="/new"])');
+  await expect(rows).toHaveCount(1);
+  await rows.click();
+  await expect(page).toHaveURL(new RegExp(id));
   await expect(page.getByText('Wrong amount')).toBeVisible();
   await expect(page.getByRole('link', { name: /View transaction/ })).toHaveAttribute('href', `https://stellar.expert/explorer/testnet/tx/${'ab'.repeat(32)}`);
 });

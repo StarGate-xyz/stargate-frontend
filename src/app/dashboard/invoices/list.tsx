@@ -18,17 +18,20 @@ export function InvoiceList() {
   const params = useSearchParams();
   const status = STATUSES.find((s) => s === params.get('status')) ?? '';
   const q = (params.get('q') ?? '').slice(0, 100);
-  const filtered = Boolean(status || q);
+  const attention = params.get('attention') === 'true';
+  const filtered = Boolean(status || q || attention);
 
   const query = new URLSearchParams();
   if (status) query.set('status', status);
   if (q) query.set('q', q);
+  if (attention) query.set('attention', 'true');
   const base = `/invoices?${query}`;
 
   const show = (next: { status: string; q: string }) => {
     const url = new URLSearchParams();
     if (next.status) url.set('status', next.status);
     if (next.q) url.set('q', next.q);
+    if (attention) url.set('attention', 'true');
     router.push(url.size ? `${pathname}?${url}` : pathname);
   };
 
@@ -49,6 +52,11 @@ export function InvoiceList() {
         <TextField label="Search" name="q" type="search" defaultValue={q} maxLength={100} placeholder="Reference, description or ID" className="min-w-0 flex-1 sm:max-w-sm" />
         <Button type="submit" variant="secondary">Search</Button>
       </form>
+      {attention && (
+        <p className="text-muted">
+          Showing invoices with a payment that didn’t settle them. <Link href="/dashboard/invoices" className="text-link underline underline-offset-4">Show all invoices</Link>
+        </p>
+      )}
       <Results key={base} base={base} filtered={filtered} />
     </div>
   );

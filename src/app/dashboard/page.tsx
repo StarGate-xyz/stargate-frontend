@@ -24,7 +24,7 @@ export default function OverviewPage() {
 
       {attention > 0 && (
         <Notice tone="warn" title={attention === 1 ? 'One payment needs your attention' : `${attention} payments need your attention`}
-          action={<Link href="/dashboard/invoices" className="font-semibold text-link underline underline-offset-4">Review invoices</Link>}>
+          action={<Link href="/dashboard/invoices?attention=true" className="font-semibold text-link underline underline-offset-4">Review invoices</Link>}>
           The money arrived in your account but did not settle an invoice, for example because the amount was wrong or it came in late. Open the invoice to see why.
         </Notice>
       )}

@@ -43,3 +43,18 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg API_URL=http://api.invalid -t web .
+      - name: Serves pages and their stylesheets
+        run: |
+          docker run -d --name web -p 3000:3000 -e PORT=3000 -e APP_URL=http://localhost:3000 web
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:3000/ -o page.html || { docker logs web; exit 1; }
+          css=$(grep -oE '/_next/static/[^"]+\.css' page.html | head -1)
+          test -n "$css" && curl -fsS "http://localhost:3000$css" -o /dev/null
