@@ -112,7 +112,8 @@ const STATUS: Record<InvoiceStatus, { label: string; className: string }> = {
   cancelled: { label: 'Cancelled', className: 'bg-sunken text-muted' },
 };
 export const statusLabel = (s: InvoiceStatus) => STATUS[s]?.label ?? s;
-export function StatusBadge({ status }: { status: InvoiceStatus }) {
+export function StatusBadge({ status, cancelling }: { status: InvoiceStatus; cancelling?: boolean }) {
+  if (status === 'pending' && cancelling) return <Tag className="bg-warn-tint text-warn">Cancelling</Tag>;
   return <Tag className={STATUS[status]?.className}>{statusLabel(status)}</Tag>;
 }
 export function Tag({ children, className = 'bg-sunken text-muted' }: { children: ReactNode; className?: string }) {

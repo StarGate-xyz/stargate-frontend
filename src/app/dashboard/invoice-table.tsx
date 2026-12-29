@@ -17,7 +17,7 @@ export function InvoiceTable({ invoices }: { invoices: Invoice[] }) {
               <span className="block truncate font-semibold">{invoiceName(i)}</span>
               <span className="block text-sm text-muted">{formatDate(i.created_at)}</span>
             </span>
-            <span className="justify-self-end sm:order-last"><StatusBadge status={i.status} /></span>
+            <span className="justify-self-end sm:order-last"><StatusBadge status={i.status} cancelling={i.cancelling} /></span>
             <span className="tabular font-semibold max-sm:col-span-2 max-sm:row-start-2 sm:text-right">{formatUsdc(i.amount_usdc)} USDC</span>
           </Link>
         </li>

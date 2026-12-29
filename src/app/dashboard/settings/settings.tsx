@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button, ButtonLink, ExternalLink, Notice, TextField } from '@/components/ui';
+import { Button, ButtonLink, ExternalLink, Notice, SecretOnce, TextField } from '@/components/ui';
 import { api } from '@/lib/api';
 import { explorerAccount } from '@/lib/format';
 import type { Merchant } from '@/lib/types';
@@ -15,6 +15,7 @@ export function Settings() {
       <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       <PayoutAddress />
       <Name />
+      <RecoveryCode />
     </div>
   );
 }
@@ -96,6 +97,32 @@ function Name() {
           <span role="status" className="font-medium text-ok">{saved && 'Saved'}</span>
         </div>
       </form>
+    </section>
+  );
+}
+
+function RecoveryCode() {
+  const { busy, error, run } = useAction();
+  const [code, setCode] = useState<string>();
+  return (
+    <section aria-labelledby="recovery" className="space-y-5 border-t border-line pt-8">
+      <div>
+        <h2 id="recovery" className="text-xl font-bold">Recovery code</h2>
+        <p className="mt-1 text-muted">The only way back into your account if you forget your password. If you lost it, get a new one here. The old code stops working.</p>
+      </div>
+      {code ? (
+        <SecretOnce title="Your new recovery code" secret={code} confirm="I saved it somewhere safe" onDone={() => setCode(undefined)}><p>We can’t show it again.</p></SecretOnce>
+      ) : (
+        <form className="space-y-5" onSubmit={(e) => {
+          e.preventDefault();
+          const password = new FormData(e.currentTarget).get('password');
+          void run(async () => setCode((await api<{ recovery_code: string }>('/merchants/me/recovery-code', { method: 'POST', body: { password } })).recovery_code));
+        }}>
+          <TextField label="Your password" name="password" type="password" autoComplete="current-password" required maxLength={200} />
+          {error && <Notice tone="bad">{error}</Notice>}
+          <Button type="submit" variant="secondary" busy={busy}>Get a new code</Button>
+        </form>
+      )}
     </section>
   );
 }

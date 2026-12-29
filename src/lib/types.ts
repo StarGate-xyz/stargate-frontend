@@ -10,7 +10,8 @@ export type InvoiceStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
 
 export type Invoice = {
   id: string; amount_usdc: string; description: string | null; reference: string | null; status: InvoiceStatus;
-  muxed_address: string; destination: string; payment_url: string; expires_at: string; paid_at: string | null;
+  /** The merchant asked to cancel; still `pending` until the ledger rules out a payment on its way. */
+  cancelling: boolean; muxed_address: string; destination: string; payment_url: string; expires_at: string; paid_at: string | null;
   payer: string | null; payment_tx_hash: string | null; created_at: string;
 };
 
@@ -19,7 +20,7 @@ export type Payment = { tx_hash: string; payer: string; amount_usdc: string; out
 
 export type Network = { name: 'testnet' | 'public'; passphrase: string; horizon_url: string; usdc_issuer: string };
 export type CheckoutInvoice = Pick<Invoice,
-  'id' | 'amount_usdc' | 'description' | 'status' | 'muxed_address' | 'expires_at' | 'paid_at' | 'payment_tx_hash'
+  'id' | 'amount_usdc' | 'description' | 'status' | 'cancelling' | 'muxed_address' | 'expires_at' | 'paid_at' | 'payment_tx_hash'
 > & { merchant_name: string };
 export type Checkout = { invoice: CheckoutInvoice; network: Network };
 export type Prepared = { xdr: string; network_passphrase: string };

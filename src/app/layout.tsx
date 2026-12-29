@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Mono, Schibsted_Grotesk } from 'next/font/google';
 import { headers } from 'next/headers';
+import { appUrl } from '@/lib/env';
 import './globals.css';
 
 const sans = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font-schibsted', display: 'swap' });
@@ -9,7 +10,7 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variabl
 const description = 'Create an invoice, share the link and get paid in USDC straight to your own Stellar wallet. Open source, on Stellar testnet today.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL ?? 'http://localhost:3100'),
+  metadataBase: new URL(appUrl()),
   title: { default: 'Stargate: USDC payments straight to your wallet', template: '%s · Stargate' },
   description,
   openGraph: { type: 'website', siteName: 'Stargate', title: 'USDC payments straight to your wallet', description },

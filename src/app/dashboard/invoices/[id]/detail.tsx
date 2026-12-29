@@ -14,16 +14,19 @@ import { invoiceName } from '../../invoice-table';
 
 type Detail = { invoice: Invoice; payments: Payment[] };
 const REFRESH_MS = 15_000;
+const CANCELLING_MS = 4_000;
 
 export function InvoiceDetail({ id }: { id: string }) {
   const { data, error, code, reload } = useApi<Detail>(`/invoices/${encodeURIComponent(id)}`);
   const pending = data?.invoice.status === 'pending';
+  const cancelling = pending && data.invoice.cancelling;
+  const open = pending && !cancelling;
 
   useEffect(() => {
     if (!pending) return;
-    const timer = setInterval(() => { if (!document.hidden) reload(); }, REFRESH_MS);
+    const timer = setInterval(() => { if (!document.hidden) reload(); }, cancelling ? CANCELLING_MS : REFRESH_MS);
     return () => clearInterval(timer);
-  }, [pending, reload]);
+  }, [pending, cancelling, reload]);
 
   if (!data) {
     if (code === 'INVOICE_NOT_FOUND' || code === 'VALIDATION_FAILED') {
@@ -38,14 +41,19 @@ export function InvoiceDetail({ id }: { id: string }) {
         <Link href="/dashboard/invoices" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">All invoices</Link>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="tabular text-3xl font-bold tracking-tight sm:text-4xl">{formatUsdc(invoice.amount_usdc)} USDC</h1>
-          <StatusBadge status={invoice.status} />
+          <StatusBadge status={invoice.status} cancelling={invoice.cancelling} />
         </div>
         <p className="mt-2 break-words text-lg text-muted">{invoiceName(invoice)}</p>
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-8">
-          {pending && (
+          {cancelling && (
+            <Notice tone="warn" title="Cancelling this invoice">
+              The payment link has stopped working. We’re checking that no payment was already on its way, which usually takes under a minute. If one was, the invoice becomes paid instead.
+            </Notice>
+          )}
+          {open && (
             <section aria-labelledby="share" className="rounded-card border border-line bg-surface p-5">
               <h2 id="share" className="text-xl font-bold">Share the payment link</h2>
               <p className="mt-2 break-all rounded-control bg-sunken p-3 font-mono text-sm">{invoice.payment_url}</p>
@@ -92,14 +100,14 @@ export function InvoiceDetail({ id }: { id: string }) {
             </dl>
           </section>
         </div>
-        {pending && (
+        {open && (
           <aside className="space-y-5">
             <div className="rounded-card border border-line bg-surface p-5">
               <Qr value={invoice.payment_url} label="QR code for the payment link" size={200} />
               <p className="mt-3 text-sm text-muted">Scan to open the checkout page on a phone.</p>
             </div>
             <ConfirmButton label="Cancel invoice" title="Cancel this invoice?" confirm="Cancel invoice" className="w-full"
-              body="The payment link stops working. If someone is paying right now, their payment will still reach your account but won’t settle this invoice."
+              body="The payment link stops working right away. If a payment is already on its way, the invoice becomes paid instead."
               onConfirm={async () => {
                 try { await api(`/invoices/${encodeURIComponent(invoice.id)}/cancel`, { method: 'POST' }); } finally { reload(); }
               }} />
