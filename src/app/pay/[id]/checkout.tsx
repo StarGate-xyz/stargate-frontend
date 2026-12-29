@@ -35,7 +35,15 @@ export function CheckoutPage({ id }: { id: string }) {
             <p className="mt-3 text-muted">This payment link doesn’t match any invoice. Check that you copied all of it, or ask the merchant for a new one.</p>
           </>
         )}
-        {state.kind === 'error' && <><h1 className="mb-4 text-3xl font-bold tracking-tight">Pay invoice</h1><LoadError message={state.message} onRetry={retry} /></>}
+        {state.kind === 'error' && <><h1 className="mb-4 text-3xl font-bold tracking-tight">Pay invoice</h1>
+          {payment.step.kind === 'sent' && (
+            <div className="mb-4">
+              <Notice tone="warn" title="You already sent a payment. Don’t pay again.">
+                We can’t show its status until we reach Stargate. Your transaction: <span className="break-all font-mono text-sm">{payment.step.submission.hash}</span>
+              </Notice>
+            </div>
+          )}
+          <LoadError message={`${state.message} We keep trying.`} onRetry={retry} /></>}
         {state.kind === 'ready' && <Ready checkout={state.checkout} payment={payment} offline={offline} clockOffset={clockOffset} />}
       </main>
       <footer className="no-print py-4 text-sm text-muted">
@@ -57,7 +65,7 @@ function Ready({ checkout, payment, offline, clockOffset }: { checkout: Checkout
   const inFlight = step.kind === 'sending' || step.kind === 'sent';
   const payable = invoice.status === 'pending' && !invoice.cancelling && !closing && !inFlight;
 
-  useLedgerCheck({ id: invoice.id, horizonUrl: network.horizon_url, clockOffset, submission: invoice.status === 'paid' ? undefined : submission }, {
+  useLedgerCheck({ id: invoice.id, horizonUrl: network.horizon_url, submission: invoice.status === 'paid' ? undefined : submission }, {
     onAccepted: accepted,
     onLost: (refused) => stop({
       title: 'Your payment did not go through',

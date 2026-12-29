@@ -12,7 +12,7 @@ const EVENT_TEXT = { 'invoice.paid': 'Invoice paid', 'invoice.expired': 'Invoice
 export function Webhooks() {
   const { data, error, reload } = useApi<{ webhooks: Webhook[] }>('/webhooks');
   const create = useAction();
-  const [secret, setSecret] = useState<{ value: string; rotated: boolean }>();
+  const [secret, setSecret] = useState<{ value: string; url: string; rotated: boolean }>();
   return (
     <section aria-labelledby="webhooks" className="space-y-5">
       <div>
@@ -20,8 +20,9 @@ export function Webhooks() {
         <p className="mt-1 text-muted">We send a signed request to your server when an invoice changes. Check the signature before you trust it.</p>
       </div>
       {secret ? (
-        <SecretOnce title={secret.rotated ? 'Your new signing secret' : 'Your signing secret'} secret={secret.value} onDone={() => setSecret(undefined)}>
-          <p>Your server needs this to check signatures. It can’t be shown again.{secret.rotated && ' The old secret keeps working for 24 hours, so you have time to switch.'}</p>
+        <SecretOnce key={secret.value} title={secret.rotated ? 'Your new signing secret' : 'Your signing secret'} secret={secret.value} onDone={() => setSecret(undefined)}>
+          <p className="break-all">For <span className="font-mono text-sm text-ink">{secret.url}</span></p>
+          <p className="mt-2">Your server needs this to check signatures. It can’t be shown again.{secret.rotated && ' The old secret keeps working for 24 hours, so you have time to switch.'}</p>
         </SecretOnce>
       ) : (
         <form className="space-y-4 rounded-card border border-line bg-surface p-5" onSubmit={(e) => {
@@ -29,7 +30,7 @@ export function Webhooks() {
           const form = new FormData(e.currentTarget);
           void create.run(async () => {
             const created = await api<{ webhook: Webhook; secret: string }>('/webhooks', { method: 'POST', body: { url: String(form.get('url')).trim(), events: form.getAll('events') } });
-            setSecret({ value: created.secret, rotated: false });
+            setSecret({ value: created.secret, url: created.webhook.url, rotated: false });
             reload();
           });
         }}>
@@ -50,12 +51,13 @@ export function Webhooks() {
       )}
       {error && !data ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading label="Loading endpoints" />
         : data.webhooks.length === 0 ? <p className="rounded-card border border-dashed border-control p-5 text-muted">No endpoints yet.</p>
-        : <ul className="space-y-4">{data.webhooks.map((w) => <Endpoint key={w.id} webhook={w} onSecret={(value) => setSecret({ value, rotated: true })} onChange={reload} />)}</ul>}
+        : <ul className="space-y-4">{data.webhooks.map((w) => <Endpoint key={w.id} webhook={w} locked={Boolean(secret)} onSecret={(value) => setSecret({ value, url: w.url, rotated: true })} onChange={reload} />)}</ul>}
     </section>
   );
 }
 
-function Endpoint({ webhook, onSecret, onChange }: { webhook: Webhook; onSecret: (secret: string) => void; onChange: () => void }) {
+/** `locked`: another secret is on screen and not saved yet. */
+function Endpoint({ webhook, locked, onSecret, onChange }: { webhook: Webhook; locked: boolean; onSecret: (secret: string) => void; onChange: () => void }) {
   const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
   const test = useAction();
@@ -71,7 +73,7 @@ function Endpoint({ webhook, onSecret, onChange }: { webhook: Webhook; onSecret:
           setVersion((v) => v + 1);
         })}>Send test</Button>
         <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide deliveries' : 'Show deliveries'}</Button>
-        <ConfirmButton variant="secondary" label="Rotate secret" title="Rotate the signing secret?" confirm="Rotate secret"
+        <ConfirmButton variant="secondary" disabled={locked} label="Rotate secret" title="Rotate the signing secret?" confirm="Rotate secret"
           body="You get a new secret. The old one keeps signing too for 24 hours, so you can switch without missing events."
           onConfirm={async () => onSecret((await api<{ secret: string }>(`${path}/rotate-secret`, { method: 'POST' })).secret)} />
         <ConfirmButton label="Delete" title="Delete this endpoint?" confirm="Delete endpoint" body="It stops receiving events immediately."

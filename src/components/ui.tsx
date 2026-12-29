@@ -172,15 +172,15 @@ export function Dialog({ open, title, children, onClose }: { open: boolean; titl
 }
 
 /** Asks before something that can't be undone. */
-export function ConfirmButton({ label, title, body, confirm, onConfirm, variant = 'danger', className }: {
-  label: string; title: string; body: ReactNode; confirm: string; onConfirm: () => Promise<void>; variant?: Variant; className?: string;
+export function ConfirmButton({ label, title, body, confirm, onConfirm, variant = 'danger', className, disabled }: {
+  label: string; title: string; body: ReactNode; confirm: string; onConfirm: () => Promise<void>; variant?: Variant; className?: string; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
     <>
-      <Button variant={variant} className={className} onClick={() => { setError(undefined); setOpen(true); }}>{label}</Button>
+      <Button variant={variant} className={className} disabled={disabled} onClick={() => { setError(undefined); setOpen(true); }}>{label}</Button>
       <Dialog open={open} title={title} onClose={() => setOpen(false)}>
         <div className="text-muted">{body}</div>
         {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
@@ -202,12 +202,22 @@ export function SecretOnce({ title, secret, children, confirm = 'I saved it', on
   const [saved, setSaved] = useState(false);
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
-    heading.current?.focus();
+    if (saved) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    // Links inside the app don't unload the page, so they need their own question.
+    const ask = (e: MouseEvent) => {
+      const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (!link || link.getAttribute('target') === '_blank' || e.metaKey || e.ctrlKey) return;
+      if (window.confirm('Leave without saving this? It can’t be shown again.')) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, []);
+    window.addEventListener('click', ask, true);
+    return () => { window.removeEventListener('beforeunload', warn); window.removeEventListener('click', ask, true); };
+  }, [saved]);
   return (
     <section aria-labelledby={id} className="rounded-card border border-line bg-surface p-6">
       <h2 id={id} ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">{title}</h2>

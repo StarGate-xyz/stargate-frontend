@@ -8,7 +8,7 @@ import { useAction } from '@/lib/use-api';
 import { RecoveryCode } from '../recovery-code';
 
 export function ResetForm() {
-  const { busy, error, run } = useAction();
+  const { busy, error, code, run } = useAction();
   const [recoveryCode, setRecoveryCode] = useState<string>();
   if (recoveryCode) return <RecoveryCode code={recoveryCode} replaced />;
   return (
@@ -29,7 +29,11 @@ export function ResetForm() {
         <TextField label="Email" name="email" type="email" autoComplete="email" required maxLength={254} />
         <TextField label="Recovery code" name="recovery_code" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={100} mono />
         <TextField label="New password" name="new_password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} hint="At least 10 characters." />
-        {error && <Notice tone="bad">{error}</Notice>}
+        {(code === 'NETWORK' || code === 'UNAVAILABLE') ? (
+          <Notice tone="warn" title="We didn’t get an answer">
+            Your password may already be changed. <Link href="/login" className="text-link underline underline-offset-4">Try logging in</Link> with the new one first. If that works, get a new recovery code in Settings, because the old one no longer works.
+          </Notice>
+        ) : error && <Notice tone="bad">{error}</Notice>}
         <Button type="submit" busy={busy} className="w-full">Set new password</Button>
       </form>
       <p className="mt-6"><Link href="/login" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">Back to log in</Link></p>

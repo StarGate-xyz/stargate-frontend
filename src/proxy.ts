@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+// Where payers' browsers submit transactions. Must cover the API's HORIZON_URL, or wallet payments fail.
+const HORIZON = process.env.HORIZON_URL
+  ? new URL(process.env.HORIZON_URL).origin
+  : 'https://horizon-testnet.stellar.org https://horizon.stellar.org';
+
 const isDev = process.env.NODE_ENV === 'development';
 
 function contentSecurityPolicy(nonce: string): string {
@@ -10,8 +15,7 @@ function contentSecurityPolicy(nonce: string): string {
     "img-src 'self' data:",
     "font-src 'self'",
     "manifest-src 'self'",
-    // Horizon is where the payer's browser submits the transaction they signed.
-    `connect-src 'self' https://horizon-testnet.stellar.org https://horizon.stellar.org${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' ${HORIZON}${isDev ? ' ws:' : ''}`,
     "form-action 'self'",
     "base-uri 'none'",
     "object-src 'none'",

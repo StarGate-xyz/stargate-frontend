@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Checkout } from '@/lib/types';
-import { isFinal, watchInvoice } from '@/lib/watch';
+import { isFinal, nextDelay, watchInvoice } from '@/lib/watch';
 
 export type LoadState =
   | { kind: 'loading' }
@@ -23,6 +23,7 @@ export function useInvoice(id: string, sent: boolean) {
 
   useEffect(() => {
     let live = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const path = `/checkout/${encodeURIComponent(id)}`;
     const read = () => api<Checkout>(path, { onDate: (now) => { if (live) setClockOffset(now - Date.now()); } });
     const onVisible = () => { if (!document.hidden) watcher.current?.check(); };
@@ -53,10 +54,12 @@ export function useInvoice(id: string, sent: boolean) {
     }, (err: unknown) => {
       if (!live) return;
       const missing = err instanceof ApiError && (err.status === 404 || err.code === 'VALIDATION_FAILED');
+      if (!missing) again = setTimeout(() => setAttempt((n) => n + 1), nextDelay(attempt, true));
       setState(missing ? { kind: 'missing' } : { kind: 'error', message: err instanceof ApiError ? err.message : 'Something went wrong. Try again.' });
     });
     return () => {
       live = false;
+      clearTimeout(again);
       watcher.current?.stop();
       watcher.current = undefined;
       document.removeEventListener('visibilitychange', onVisible);

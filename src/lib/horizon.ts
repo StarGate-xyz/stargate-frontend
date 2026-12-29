@@ -29,7 +29,8 @@ export async function submitTransaction(horizonUrl: string, signedXdr: string, h
     await new Promise((done) => setTimeout(done, settleMs));
     const found = await lookupTransaction(horizonUrl, hash);
     if (found === 'applied') return { kind: 'accepted' };
-    if (found === 'unreachable') return { kind: 'unknown' };
+    // Not there may only mean not there yet.
+    if (found !== 'failed') return { kind: 'unknown' };
   }
   return { kind: 'failed', codes };
 }
@@ -38,6 +39,19 @@ function resultCodes(json: unknown): string[] {
   const codes = (json as { extras?: { result_codes?: { transaction?: unknown; operations?: unknown } } } | undefined)?.extras?.result_codes;
   const operations = Array.isArray(codes?.operations) ? codes.operations : [];
   return [codes?.transaction, ...operations].filter((c): c is string => typeof c === 'string' && c !== 'op_success');
+}
+
+/** Close time of the newest ledger Horizon has read, or undefined if it can't say. */
+export async function ledgerTime(horizonUrl: string): Promise<number | undefined> {
+  try {
+    const res = await fetch(`${base(horizonUrl)}/ledgers?order=desc&limit=1`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return undefined;
+    const json = (await res.json()) as { _embedded?: { records?: { closed_at?: string }[] } };
+    const time = Date.parse(json._embedded?.records?.[0]?.closed_at ?? '');
+    return Number.isNaN(time) ? undefined : time;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function lookupTransaction(horizonUrl: string, hash: string): Promise<LookupResult> {

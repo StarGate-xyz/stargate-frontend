@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import { lookupTransaction, submitTransaction } from '@/lib/horizon';
+import { ledgerTime, lookupTransaction, submitTransaction } from '@/lib/horizon';
 import { problemBeforeSubmit, problemFromHorizon, type Problem } from '@/lib/problems';
-import { canNoLongerLand, clearSubmission, loadSubmission, saveSubmission, type Submission } from '@/lib/submission';
+import { canNoLongerLand, clearSubmission, loadSubmission, onSubmittedElsewhere, saveSubmission, type Submission } from '@/lib/submission';
 import type { Checkout, Prepared } from '@/lib/types';
 import { connect, sign, type WalletId } from '@/lib/wallets';
 import { checkPrepared, sameTransaction, transactionHash, UnexpectedTransaction, type PreparedPayment } from '@/lib/xdr';
@@ -30,13 +30,15 @@ export function usePayment(id: string) {
   const [problem, setProblem] = useState<Problem>();
   const busy = useRef(false);
 
-  // A refresh in the same tab picks up what was already sent.
+  // A refresh, or another tab, picks up what was already sent.
   useEffect(() => {
     const restore = setTimeout(() => {
       const submission = loadSubmission(id);
       if (submission) setStep((s) => (s.kind === 'choose' ? { kind: 'sent', submission } : s));
     }, 0);
-    return () => clearTimeout(restore);
+    const unsubscribe = onSubmittedElsewhere(id, (submission) =>
+      setStep((s) => (s.kind === 'choose' || s.kind === 'ready' ? { kind: 'sent', submission } : s)));
+    return () => { clearTimeout(restore); unsubscribe(); };
   }, [id]);
 
   const stop = useCallback((reason?: Problem) => { setProblem(reason); setStep({ kind: 'choose' }); }, []);
@@ -62,6 +64,9 @@ export function usePayment(id: string) {
     } catch (err) {
       return stop(problemBeforeSubmit(err, wallet, network.name));
     }
+    // Another tab may have paid while this one was signing.
+    const other = loadSubmission(id);
+    if (other) return accepted(other);
     // Recorded before it leaves, so neither a refresh nor a crash can lead to paying twice.
     const submission: Submission = { hash, maxTime: payment.maxTime, state: 'sending' };
     saveSubmission(id, submission);
@@ -107,14 +112,14 @@ export function usePayment(id: string) {
 
 /**
  * After a lost connection, asks the ledger about the exact transaction that was
- * signed. Paying again is only offered once it provably can't land any more.
+ * signed. Paying again is only offered once the ledger has moved past its time bound without it.
  */
 export function useLedgerCheck(
-  { id, horizonUrl, clockOffset, submission }: { id: string; horizonUrl: string; clockOffset: number; submission: Submission | undefined },
+  { id, horizonUrl, submission }: { id: string; horizonUrl: string; submission: Submission | undefined },
   { onAccepted, onLost }: { onAccepted: (s: Submission) => void; onLost: (refused: boolean) => void },
 ) {
-  const latest = useRef({ onAccepted, onLost, clockOffset });
-  useEffect(() => { latest.current = { onAccepted, onLost, clockOffset }; });
+  const latest = useRef({ onAccepted, onLost });
+  useEffect(() => { latest.current = { onAccepted, onLost }; });
 
   const watching = submission?.state === 'sending' ? submission : undefined;
   useEffect(() => {
@@ -122,6 +127,8 @@ export function useLedgerCheck(
     let timer: ReturnType<typeof setTimeout>;
     let live = true;
     const look = async () => {
+      // The ledger's time is read first: whatever closed by then is in the answer that follows.
+      const closed = await ledgerTime(horizonUrl);
       const result = await lookupTransaction(horizonUrl, watching.hash);
       if (!live) return;
       if (result === 'applied') {
@@ -129,7 +136,7 @@ export function useLedgerCheck(
         saveSubmission(id, found);
         return latest.current.onAccepted(found);
       }
-      if (result === 'failed' || (result === 'absent' && canNoLongerLand(watching.maxTime, Date.now() + latest.current.clockOffset))) {
+      if (result === 'failed' || (result === 'absent' && closed !== undefined && canNoLongerLand(watching.maxTime, closed))) {
         clearSubmission(id);
         return latest.current.onLost(result === 'failed');
       }

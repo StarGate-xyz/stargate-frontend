@@ -89,8 +89,11 @@ type HorizonOptions = { submit?: 'ok' | 'drop' | 'timeout' | { codes: { transact
 
 /** Stands in for Horizon. `found` can be flipped later to let the transaction appear on the ledger. */
 export async function stubHorizon(page: Page, options: HorizonOptions = {}) {
-  const horizon = { found: options.found ?? false, submit: options.submit ?? 'ok', posts: [] as string[], hash: '' };
+  const horizon = { found: options.found ?? false, submit: options.submit ?? 'ok', closed: Date.now(), posts: [] as string[], hash: '' };
   const cors = { 'Access-Control-Allow-Origin': '*' };
+  await page.route(`${new URL(HORIZON).origin}/ledgers**`, (route) => route.fulfill({
+    status: 200, headers: { 'access-control-allow-origin': '*' }, json: { _embedded: { records: [{ closed_at: new Date(horizon.closed).toISOString() }] } },
+  }));
   await page.route(`${HORIZON}**`, async (route) => {
     const request = route.request();
     if (request.method() === 'GET') {

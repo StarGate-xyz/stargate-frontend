@@ -17,16 +17,19 @@ const REFRESH_MS = 15_000;
 const CANCELLING_MS = 4_000;
 
 export function InvoiceDetail({ id }: { id: string }) {
-  const { data, error, code, reload } = useApi<Detail>(`/invoices/${encodeURIComponent(id)}`);
+  const { data, error, code, settled, reload } = useApi<Detail>(`/invoices/${encodeURIComponent(id)}`);
   const pending = data?.invoice.status === 'pending';
   const cancelling = pending && data.invoice.cancelling;
   const open = pending && !cancelling;
 
   useEffect(() => {
     if (!pending) return;
-    const timer = setInterval(() => { if (!document.hidden) reload(); }, cancelling ? CANCELLING_MS : REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [pending, cancelling, reload]);
+    // Counted from the last answer. A fixed interval would abort every read slower than itself.
+    const wait = cancelling ? CANCELLING_MS : REFRESH_MS;
+    const tick = () => { if (document.hidden) timer = setTimeout(tick, wait); else reload(); };
+    let timer = setTimeout(tick, wait);
+    return () => clearTimeout(timer);
+  }, [pending, cancelling, reload, settled]);
 
   if (!data) {
     if (code === 'INVOICE_NOT_FOUND' || code === 'VALIDATION_FAILED') {
@@ -48,9 +51,10 @@ export function InvoiceDetail({ id }: { id: string }) {
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-8">
+          {error && <Notice tone="warn" title="This may be out of date">{error} We keep trying.</Notice>}
           {cancelling && (
             <Notice tone="warn" title="Cancelling this invoice">
-              The payment link has stopped working. We’re checking that no payment was already on its way, which usually takes under a minute. If one was, the invoice becomes paid instead.
+              The payment link has stopped working. We’re checking that no payment was already on its way, which usually takes a minute or two. If one was, the invoice becomes paid instead.
             </Notice>
           )}
           {open && (

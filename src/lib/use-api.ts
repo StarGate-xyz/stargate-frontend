@@ -14,23 +14,23 @@ export const loginPath = (): string => {
 export const safeNext = (next: string | null | undefined): string =>
   next && /^\/dashboard(?:[/?]|$)/.test(next) && !next.includes('\\') && !next.includes('//') ? next : '/dashboard';
 
-type State<T> = { path: string; data?: T; error?: string; code?: string };
+type State<T> = { path: string; data?: T; error?: string; code?: string; settled: number };
 
-/** Reads from the API with the session cookie. An ended session goes to the login page. */
+/** Reads from the API with the session cookie. `settled` counts finished reads, for polling. An ended session goes to the login page. */
 export function useApi<T>(path: string) {
   const router = useRouter();
-  const [state, setState] = useState<State<T>>({ path });
+  const [state, setState] = useState<State<T>>({ path, settled: 0 });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const abort = new AbortController();
     api<T>(path, { signal: abort.signal }).then(
-      (data) => setState({ path, data }),
+      (data) => setState((s) => ({ path, data, settled: s.settled + 1 })),
       (err: unknown) => {
         if (abort.signal.aborted) return;
         if (err instanceof ApiError && err.code === 'UNAUTHENTICATED') return router.replace(loginPath());
         // Keep what is on screen when a refresh fails.
-        setState((s) => ({ path, data: s.path === path ? s.data : undefined, error: messageOf(err), code: err instanceof ApiError ? err.code : undefined }));
+        setState((s) => ({ path, data: s.path === path ? s.data : undefined, error: messageOf(err), code: err instanceof ApiError ? err.code : undefined, settled: s.settled + 1 }));
       },
     );
     return () => abort.abort();
@@ -40,9 +40,9 @@ export function useApi<T>(path: string) {
     setState((s) => ({ ...s, error: undefined, code: undefined }));
     setAttempt((n) => n + 1);
   }, []);
-  const setData = useCallback((data: T) => setState({ path, data }), [path]);
-  const current: State<T> = state.path === path ? state : { path };
-  return { data: current.data, error: current.error, code: current.code, reload, setData };
+  const setData = useCallback((data: T) => setState((s) => ({ ...s, path, data })), [path]);
+  const current: State<T> = state.path === path ? state : { path, settled: state.settled };
+  return { data: current.data, error: current.error, code: current.code, settled: current.settled, reload, setData };
 }
 
 /** Runs a change against the API, with a busy flag and an error sentence. */

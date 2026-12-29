@@ -133,6 +133,29 @@ test('the recovery code resets a password and is replaced', async ({ page, conte
   await expect(page).toHaveURL('/dashboard');
 });
 
+test('a reset whose answer got lost points to the new password', async ({ page, context }) => {
+  const { email, recovery_code } = await signUp(page);
+  await context.clearCookies();
+  await page.route('**/api/v1/auth/reset', async (route) => { await route.fetch(); await route.abort(); });
+  await page.goto('/reset');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Recovery code').fill(recovery_code);
+  await page.getByLabel('New password').fill('a brand new password');
+  await page.getByRole('button', { name: 'Set new password' }).click();
+  await expect(page.getByText('Your password may already be changed.')).toBeVisible();
+});
+
+test('an invoice keeps updating when the API is slower than the refresh interval', async ({ page }) => {
+  await signUp(page);
+  const { id } = await createInvoice(page);
+  await ledger(page.request, id, { cancelling: true });
+  await page.goto(`/dashboard/invoices/${id}`);
+  await expect(page.getByText('Cancelling', { exact: true })).toBeVisible();
+  await page.route(`**/api/v1/invoices/${id}`, async (route) => { await new Promise((ok) => setTimeout(ok, 5_000)); await route.continue(); });
+  await ledger(page.request, id, { status: 'cancelled', cancelling: false });
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible({ timeout: 15_000 });
+});
+
 test('settings can replace the recovery code and rename the business', async ({ page }) => {
   await signUp(page);
   await page.goto('/dashboard/settings');
@@ -217,6 +240,9 @@ test('API keys and webhooks', async ({ page }) => {
   await page.getByRole('button', { name: 'Create key' }).click();
   const key = await page.getByTestId('secret').innerText();
   expect(key).toMatch(/^sk_test_/);
+  page.once('dialog', (d) => void d.dismiss());
+  await page.getByRole('link', { name: 'Invoices' }).click();
+  await expect(page.getByText(key)).toBeVisible();
   await page.getByLabel('I saved it').check();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(key)).toHaveCount(0);
@@ -242,6 +268,7 @@ test('API keys and webhooks', async ({ page }) => {
   await hooks.getByRole('button', { name: 'Rotate secret' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Rotate secret' }).click();
   await expect(hooks.getByText('Your new signing secret')).toBeVisible();
+  await expect(hooks.getByRole('button', { name: 'Rotate secret' })).toBeDisabled();
   await hooks.getByLabel('I saved it').check();
   await hooks.getByRole('button', { name: 'Continue' }).click();
   await hooks.getByRole('button', { name: 'Rotate secret' }).click();

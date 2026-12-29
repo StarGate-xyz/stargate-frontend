@@ -63,16 +63,52 @@ test('a lost connection never invites a second payment, even after a refresh', a
   expect(horizon.posts).toHaveLength(1);
 });
 
-test('paying again is offered only once the lost payment cannot land any more', async ({ page }) => {
+test('another tab knows about a payment on its way, whether opened before or after', async ({ page, context }) => {
+  await stubFreighter(page);
+  await stubHorizon(page, { submit: 'drop' });
+  const { id } = await createInvoice(page);
+  const open = async () => { const tab = await context.newPage(); await stubHorizon(tab); await tab.goto(`/pay/${id}`); return tab; };
+  const before = await open();
+  await expect(before.getByRole('button', PAY)).toBeVisible();
+  await page.goto(`/pay/${id}`);
+  await page.getByRole('button', PAY).click();
+  await expect(page.getByText('Don’t pay again.')).toBeVisible();
+  for (const tab of [before, await open()]) {
+    await expect(tab.getByText('Don’t pay again.')).toBeVisible();
+    await expect(tab.getByRole('button', PAY)).toHaveCount(0);
+  }
+});
+
+test('a refresh while Stargate is down still says not to pay again, and recovers by itself', async ({ page }) => {
+  await stubFreighter(page);
   await stubHorizon(page);
   const { id } = await createInvoice(page);
-  const remember = (maxTime: number) => page.evaluate(([key, value]) => sessionStorage.setItem(key!, value!), [`stargate:submission:${id}`, JSON.stringify({ hash: 'cd'.repeat(32), maxTime, state: 'sending' })]);
+  await page.goto(`/pay/${id}`);
+  await page.getByRole('button', PAY).click();
+  await expect(page.getByText('Payment sent. Waiting for confirmation…')).toBeVisible();
+  await page.route(`**/api/v1/checkout/${id}`, (route) => route.abort());
+  await page.reload();
+  await expect(page.getByText('You already sent a payment. Don’t pay again.')).toBeVisible();
+  await page.unroute(`**/api/v1/checkout/${id}`);
+  await expect(page.getByText('Payment sent. Waiting for confirmation…')).toBeVisible({ timeout: 12_000 });
+});
+
+test('paying again is offered only once the lost payment cannot land any more', async ({ page }) => {
+  const horizon = await stubHorizon(page);
+  const { id } = await createInvoice(page);
+  const remember = (maxTime: number) => page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [`stargate:submission:${id}`, JSON.stringify({ hash: 'cd'.repeat(32), maxTime, state: 'sending' })]);
   await page.goto(`/pay/${id}`);
   await remember(Math.floor(Date.now() / 1000) - 30);
   await page.reload();
   await expect(page.getByText('Don’t pay again.')).toBeVisible();
-  await remember(Math.floor(Date.now() / 1000) - 120);
+  // Long past its deadline by our clock, but Horizon hasn't read that far: still not safe.
+  horizon.closed = Date.now() - 600_000;
+  await remember(Math.floor(Date.now() / 1000) - 300);
   await page.reload();
+  await expect(page.getByText('Don’t pay again.')).toBeVisible();
+  await page.waitForTimeout(6_000);
+  await expect(page.getByText('Don’t pay again.')).toBeVisible();
+  horizon.closed = Date.now();
   await expect(page.getByText('Your payment did not go through')).toBeVisible();
   await expect(page.getByRole('button', PAY)).toBeEnabled();
 });

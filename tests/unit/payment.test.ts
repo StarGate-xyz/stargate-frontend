@@ -56,6 +56,8 @@ describe('submitting to Horizon', () => {
     answer(refused('tx_bad_seq'), json(200, { successful: true }));
     expect(await submit()).toEqual({ kind: 'accepted' });
     answer(refused('tx_bad_seq'), json(404, {}));
+    expect(await submit()).toEqual({ kind: 'unknown' }); // Horizon may just be behind
+    answer(refused('tx_bad_seq'), json(200, { successful: false }));
     expect(await submit()).toEqual({ kind: 'failed', codes: ['tx_bad_seq'] });
     answer(refused('tx_bad_seq'), json(500, {}));
     expect(await submit()).toEqual({ kind: 'unknown' });
