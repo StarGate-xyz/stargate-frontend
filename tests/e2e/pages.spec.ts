@@ -69,3 +69,12 @@ test('checkout works with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('Freighter was not found')).toBeVisible();
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('checkout offers the wallet that works without an extension first', async ({ page }) => {
+    await signUp(page);
+    await page.goto(`/pay/${(await createInvoice(page)).id}`);
+    await expect(page.getByRole('button', { name: /^Pay with/ })).toHaveText(['Pay with Albedo', 'Pay with Freighter']);
+  });
+});

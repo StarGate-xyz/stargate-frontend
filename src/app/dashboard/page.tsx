@@ -36,10 +36,10 @@ export default function OverviewPage() {
           <dl className="grid gap-6 border-y border-line py-6 sm:grid-cols-[2fr_1fr_1fr]">
             <div>
               <dt className="text-muted">Received through paid invoices</dt>
-              <dd className="tabular text-4xl font-bold tracking-tight">{formatUsdc(stats.data.paid_usdc)} <span className="text-lg font-semibold text-muted">USDC</span></dd>
+              <dd className="text-4xl font-bold tracking-tight">{formatUsdc(stats.data.paid_usdc)} <span className="text-lg font-semibold text-muted">USDC</span></dd>
             </div>
-            <div><dt className="text-muted">Paid</dt><dd className="tabular text-2xl font-bold">{stats.data.paid_count}</dd></div>
-            <div><dt className="text-muted">Awaiting payment</dt><dd className="tabular text-2xl font-bold">{stats.data.pending_count}</dd></div>
+            <div><dt className="text-muted">Paid</dt><dd className="text-2xl font-bold">{stats.data.paid_count}</dd></div>
+            <div><dt className="text-muted">Awaiting payment</dt><dd className="text-2xl font-bold">{stats.data.pending_count}</dd></div>
           </dl>
         )}
       </section>

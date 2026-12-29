@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Checkout } from '@/lib/types';
 import { isFinal, watchInvoice } from '@/lib/watch';
@@ -84,3 +84,12 @@ export function useNow(): number | undefined {
   }, []);
   return now;
 }
+
+const TOUCH = '(pointer: coarse)';
+const onTouchChange = (notify: () => void) => {
+  const query = window.matchMedia(TOUCH);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
+/** Phones and tablets, where browser extensions usually don't exist. */
+export const useTouch = (): boolean => useSyncExternalStore(onTouchChange, () => window.matchMedia(TOUCH).matches, () => false);

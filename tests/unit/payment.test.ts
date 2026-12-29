@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
-import { formatRemaining } from '@/lib/format';
+import { formatRemaining, shorten } from '@/lib/format';
 import { lookupTransaction, submitTransaction } from '@/lib/horizon';
 import { problemBeforeSubmit, problemFromHorizon } from '@/lib/problems';
 import { paymentUri, PUBLIC_PASSPHRASE } from '@/lib/sep7';
@@ -93,6 +93,12 @@ describe('explaining problems', () => {
       expect(problemFromHorizon([code]).body).toContain('no USDC left your wallet');
     }
   });
+});
+
+it('shortens long values', () => {
+  expect(shorten('abcdefghijklmnopqrst')).toBe('abcdef…opqrst');
+  expect(shorten('abcdefghijklmnopqrst', 8, 0)).toBe('abcdefgh…');
+  expect(shorten('short')).toBe('short');
 });
 
 it('formats the countdown', () => {

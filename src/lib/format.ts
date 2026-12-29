@@ -1,5 +1,5 @@
 export const shorten = (value: string, lead = 6, tail = 6): string =>
-  value.length <= lead + tail + 1 ? value : `${value.slice(0, lead)}…${value.slice(-tail)}`;
+  value.length <= lead + tail + 1 ? value : `${value.slice(0, lead)}…${value.slice(value.length - tail)}`;
 
 const dateTime = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const formatDate = (iso: string): string => {

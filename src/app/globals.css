@@ -81,8 +81,8 @@
   button:not(:disabled), summary, select { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
   ::placeholder { color: var(--muted); opacity: 1; }
+  li::marker { font-variant-numeric: normal; }
   dialog::backdrop { background: rgb(13 15 26 / 0.6); }
-  .tabular { font-variant-numeric: tabular-nums; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,7 +15,7 @@ export function Receipt({ invoice, network, ownHash }: { invoice: CheckoutInvoic
       <div className="border-b border-line bg-ok-tint p-6">
         <svg aria-hidden="true" viewBox="0 0 40 40" className="size-10 text-ok"><circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" strokeWidth="3" /><path d="m12 20.5 5.5 5.5L28.5 15" fill="none" stroke="currentColor" strokeWidth="3.5" /></svg>
         <h1 ref={heading} tabIndex={-1} className="mt-3 text-3xl font-bold tracking-tight outline-none">Paid</h1>
-        <p className="tabular mt-1 break-words text-xl font-semibold">{formatUsdc(invoice.amount_usdc)} USDC to {invoice.merchant_name}</p>
+        <p className="mt-1 break-words text-xl font-semibold">{formatUsdc(invoice.amount_usdc)} USDC to {invoice.merchant_name}</p>
       </div>
       <div className="p-6">
         {ownHash && hash && ownHash !== hash && (

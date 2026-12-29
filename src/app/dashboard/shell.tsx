@@ -36,7 +36,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-3"><Logo href="/dashboard" /><TestnetTag /></div>
             <div className="flex min-w-0 items-center gap-2">
               {data && <span className="truncate text-sm text-muted max-sm:hidden">{data.merchant.name}</span>}
-              <Button variant="quiet" busy={logout.busy} onClick={() => void logout.run(async () => {
+              <Button variant="quiet" className="-mr-4" busy={logout.busy} onClick={() => void logout.run(async () => {
                 await api('/auth/logout', { method: 'POST' });
                 // A full load drops everything this account had on screen.
                 window.location.replace('/login');

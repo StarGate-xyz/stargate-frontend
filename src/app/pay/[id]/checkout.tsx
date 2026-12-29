@@ -10,9 +10,9 @@ import { explorerTx, formatRemaining, shorten } from '@/lib/format';
 import type { Problem } from '@/lib/problems';
 import { paymentUri } from '@/lib/sep7';
 import type { Checkout, CheckoutInvoice } from '@/lib/types';
-import { preloadWallets, WALLET_NAMES } from '@/lib/wallets';
+import { preloadWallets, WALLET_NAMES, type WalletId } from '@/lib/wallets';
 import { Receipt } from './receipt';
-import { useInvoice, useNow } from './use-invoice';
+import { useInvoice, useNow, useTouch } from './use-invoice';
 import { useLedgerCheck, usePayment, type Step } from './use-payment';
 
 /** The API stops preparing payments this long before expiry. */
@@ -72,10 +72,10 @@ function Ready({ checkout, payment, offline, clockOffset }: { checkout: Checkout
   return (
     <>
       <p className="break-words text-muted">Payment to <strong className="text-ink">{invoice.merchant_name}</strong></p>
-      <h1 className="tabular mt-1 break-words text-4xl font-bold tracking-tight sm:text-5xl">{formatUsdc(invoice.amount_usdc)} <span className="text-2xl text-muted">USDC</span></h1>
+      <h1 className="mt-1 break-words text-4xl font-bold tracking-tight sm:text-5xl">{formatUsdc(invoice.amount_usdc)} <span className="text-2xl text-muted">USDC</span></h1>
       {invoice.description && <p className="mt-3 whitespace-pre-line break-words">{invoice.description}</p>}
       {payable && (
-        <p className="tabular mt-3 text-muted">
+        <p className="mt-3 text-muted">
           Time left to pay: <span role="timer" className={remaining !== undefined && remaining < 120_000 ? 'font-bold text-warn' : 'font-semibold text-ink'}>{remaining === undefined ? '…' : formatRemaining(remaining)}</span>
         </p>
       )}
@@ -142,6 +142,8 @@ function Pay({ checkout, payment, clockOffset }: { checkout: Checkout; payment: 
   const { step, start, confirm, stop } = payment;
   const { invoice, network } = checkout;
   const testnet = network.name === 'testnet';
+  const touch = useTouch();
+  const wallets: WalletId[] = touch ? ['albedo', 'freighter'] : ['freighter', 'albedo'];
   useEffect(preloadWallets, []);
 
   if (step.kind === 'ready') {
@@ -162,11 +164,12 @@ function Pay({ checkout, payment, clockOffset }: { checkout: Checkout; payment: 
       <section aria-labelledby="wallets" className="rounded-card border border-line bg-surface p-5">
         <h2 id="wallets" className="text-xl font-bold">Pay with your wallet</h2>
         <div className="mt-4 space-y-3">
-          <Button className="w-full" busy={working?.wallet === 'freighter'} disabled={Boolean(working)} onClick={() => void start(checkout, 'freighter')}>Pay with Freighter</Button>
-          <Button variant="secondary" className="w-full" busy={working?.wallet === 'albedo'} disabled={Boolean(working)} onClick={() => void start(checkout, 'albedo')}>Pay with Albedo</Button>
+          {wallets.map((wallet, i) => (
+            <Button key={wallet} variant={i ? 'secondary' : 'primary'} className="w-full" busy={working?.wallet === wallet} disabled={Boolean(working)} onClick={() => void start(checkout, wallet)}>Pay with {WALLET_NAMES[wallet]}</Button>
+          ))}
         </div>
         <p role="status" className="mt-3 text-sm text-muted">
-          {working ? `${WORKING[working.kind]} ${WALLET_NAMES[working.wallet]}…` : 'Freighter is a browser extension. Albedo opens in a new window and needs no install.'}
+          {working ? `${WORKING[working.kind]} ${WALLET_NAMES[working.wallet]}…` : touch ? 'Albedo opens in a new tab and needs no install. Freighter needs its browser extension.' : 'Freighter is a browser extension. Albedo opens in a new window and needs no install.'}
         </p>
       </section>
 

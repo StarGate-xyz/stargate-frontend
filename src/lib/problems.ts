@@ -68,7 +68,7 @@ export function problemFromHorizon(codes: string[]): Problem {
 /** Why a payment that reached the merchant did or did not settle the invoice. */
 export const OUTCOMES: Record<PaymentOutcome, { label: string; explanation: string }> = {
   matched: { label: 'Settled the invoice', explanation: 'Right amount, on time.' },
-  amount_mismatch: { label: 'Wrong amount', explanation: 'The amount differs from the invoice, so it was not marked paid. The money is in your account. Refund it from your wallet, or ask the payer to pay the exact amount.' },
+  amount_mismatch: { label: 'Wrong amount', explanation: 'The amount differs from the invoice, so it was not marked paid. The money is in your account. Refund it from your wallet, or settle it with the payer.' },
   late: { label: 'Arrived late', explanation: 'It landed after the invoice expired. The money is in your account. Honour the order or refund it from your wallet.' },
   not_pending: { label: 'Invoice was already closed', explanation: 'The invoice was already paid or cancelled. The money is in your account. This is often a double payment, so you may owe a refund.' },
   sender_blocked: { label: 'Sender blocked', explanation: 'The sending address is blocked by the compliance check, so the invoice was not marked paid. The money is in your account. Get advice before you use or return it.' },

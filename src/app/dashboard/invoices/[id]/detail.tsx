@@ -40,7 +40,7 @@ export function InvoiceDetail({ id }: { id: string }) {
       <div>
         <Link href="/dashboard/invoices" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">All invoices</Link>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="tabular text-3xl font-bold tracking-tight sm:text-4xl">{formatUsdc(invoice.amount_usdc)} USDC</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{formatUsdc(invoice.amount_usdc)} USDC</h1>
           <StatusBadge status={invoice.status} cancelling={invoice.cancelling} />
         </div>
         <p className="mt-2 break-words text-lg text-muted">{invoiceName(invoice)}</p>
@@ -74,7 +74,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                   return (
                     <li key={p.tx_hash} className={`rounded-card border bg-surface p-4 ${p.outcome === 'matched' ? 'border-line' : 'border-warn'}`}>
                       <div className="flex flex-wrap justify-between gap-x-4">
-                        <p className="tabular font-bold">{formatUsdc(p.amount_usdc)} USDC</p>
+                        <p className="font-bold">{formatUsdc(p.amount_usdc)} USDC</p>
                         <p className={`font-semibold ${p.outcome === 'matched' ? 'text-ok' : 'text-warn'}`}>{outcome.label}</p>
                       </div>
                       <p className="mt-1 text-sm">{outcome.explanation}</p>
@@ -103,8 +103,8 @@ export function InvoiceDetail({ id }: { id: string }) {
         {open && (
           <aside className="space-y-5">
             <div className="rounded-card border border-line bg-surface p-5">
-              <Qr value={invoice.payment_url} label="QR code for the payment link" size={200} />
-              <p className="mt-3 text-sm text-muted">Scan to open the checkout page on a phone.</p>
+              <div className="flex justify-center"><Qr value={invoice.payment_url} label="QR code for the payment link" size={200} /></div>
+              <p className="mt-3 text-center text-sm text-muted">Scan to open the checkout page on a phone.</p>
             </div>
             <ConfirmButton label="Cancel invoice" title="Cancel this invoice?" confirm="Cancel invoice" className="w-full"
               body="The payment link stops working right away. If a payment is already on its way, the invoice becomes paid instead."

@@ -28,7 +28,7 @@ export default function LandingPage() {
         <section aria-labelledby="how" className="border-y border-line bg-surface">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[20rem_1fr] lg:py-24">
             <h2 id="how" className="text-4xl font-bold tracking-tight">From invoice to paid</h2>
-            <ol className="relative space-y-10 border-l-2 border-line pl-8">
+            <ol className="relative ml-4 space-y-10 border-l-2 border-line pl-8">
               <Step n={1} title="You create an invoice">Set an amount in the dashboard or through the API. You get a payment link and a QR code.</Step>
               <Step n={2} title="Your customer pays from their wallet">They open the link, connect Freighter or Albedo, and sign. Or they scan a code with a mobile wallet. The payment goes directly to your Stellar account.</Step>
               <Step n={3} title="The ledger settles it">Stargate reads the payment from the Stellar ledger and matches it to the invoice. The amount has to be exact and on time. Nobody, including us, can mark an invoice paid by hand.</Step>
@@ -101,7 +101,7 @@ function SettlementPath() {
         <Wallet title="Your wallet" detail="Receives USDC" />
       </div>
       <p className="mt-3 text-center font-bold text-ok">USDC goes straight across</p>
-      <div aria-hidden="true" className="mx-auto h-10 w-0 border-l-2 border-dashed border-control" />
+      <div aria-hidden="true" className="mx-auto mt-2 h-10 w-0 border-l-2 border-dashed border-control" />
       <div className="mx-auto max-w-xs rounded-card border-2 border-dashed border-control p-4 text-center">
         <div className="flex justify-center"><Logo /></div>
         <p className="text-sm text-muted">Reads the public ledger, matches the payment to your invoice and sends your webhook. Never touches the money.</p>

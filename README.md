@@ -1,28 +1,78 @@
 # stargate-frontend
 
-The product surface of **Stargate**, a non-custodial USDC payment processor on Stellar: a merchant dashboard, a hosted checkout page and an embeddable widget.
+The web app of **Stargate**, a non-custodial USDC payment processor on Stellar: landing page, merchant dashboard, hosted checkout and developer docs.
 
 | Repo | Role |
 | --- | --- |
 | [stargate-contracts](https://github.com/StarGate-xyz/stargate-contracts) | Soroban contracts: compliance oracle, invoice escrow, 2-of-3 treasury |
-| [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
-| **stargate-frontend** (this repo) | Merchant dashboard, hosted checkout, embeddable widget |
+| [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | API and reconciler that reads the Stellar ledger |
+| **stargate-frontend** (this repo) | Landing page, dashboard, hosted checkout, docs |
 
 ## Status
 
-**Not started. No application code yet.** The design below is the plan, not a description of working software.
+**Testnet beta.** The pages below work and are tested against a mock of the API. Nothing here has been audited, and it is not ready for real money. The embeddable widget from the original plan is not built.
 
-## Planned design
+- **Hosted checkout** (`/pay/:id`): pay with Freighter or Albedo, scan a SEP-0007 code with a mobile wallet, or pay by hand. The payer signs in their own wallet and the browser submits straight to Horizon.
+- **Merchant dashboard**: invoices, payments that didn't match, API keys, webhooks, payout address.
+- **Accounts**: email and password, with a one-time recovery code instead of reset emails.
+- **Docs** (`/docs`): quickstart, webhook verification and how to get testnet USDC.
 
-- **Hosted checkout** (`/pay/:id`): the payer connects **Freighter** or **Albedo**, or scans a **SEP-0007** QR code with a mobile wallet. They sign the transaction in their own wallet, and the browser submits it straight to **Horizon**. The page only watches for confirmation. It never marks an invoice paid.
-- **Merchant dashboard**: invoices, payments, webhooks, API keys.
-- **Embeddable widget**: one script tag that loads a sandboxed iframe, with origin-checked `postMessage`.
+## How checkout protects the payer
 
-Stack: Next.js (App Router), React, TypeScript strict, Tailwind.
+- The page never decides that an invoice is paid. It shows what the API reports from the ledger.
+- Before a wallet sees a transaction, the page decodes it and refuses anything but this invoice's exact amount, asset and address.
+- The transaction hash is computed and stored in the tab before submitting. If the connection drops, the page asks the ledger about that exact transaction, and offers another try only once it can no longer land.
 
-## Contributing / security
+## Run it locally
 
-Contribution guidelines will land with the first code. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+You need Node 22 or newer.
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev          # http://localhost:3100
+```
+
+This expects the API from [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) at `API_URL`. To work without it, start the in-memory mock in another terminal and point the app at it:
+
+```bash
+npm run mock                                  # http://localhost:3101
+API_URL=http://localhost:3101 npm run dev
+```
+
+| Variable | Read | Meaning |
+| --- | --- | --- |
+| `API_URL` | **at build time** | Where the API runs. The app serves it under its own `/api/v1`, so the session cookie is first-party. |
+| `APP_URL` | at run time | Public address of this app, for link previews and code samples. Must match the API's `APP_URL`. |
+| `PORT` | at run time | Port to listen on. The default is 3100. |
+
+## Check your changes
+
+```bash
+npm run lint
+npm run typecheck
+npm test                                      # unit tests
+API_URL=http://localhost:3101 npm run build   # the end-to-end tests need a build that points at the mock
+npx playwright install chromium               # once
+npm run test:e2e                              # starts the app and the mock by itself
+```
+
+If port 3101 is taken, set `MOCK_URL` (for example `http://localhost:3199`) for the tests and use the same port in `API_URL`.
+
+## Deploy
+
+The app is a long-lived Node server. `API_URL` is a build argument, because rewrites are fixed at build time.
+
+```bash
+docker build --build-arg API_URL=https://api.example.com -t stargate-frontend .
+docker run -p 3100:3100 -e APP_URL=https://app.example.com stargate-frontend
+```
+
+Run it behind a proxy that terminates TLS and sets `X-Forwarded-For`. The app passes that header on to the API but doesn't add the client address itself, and the API limits requests per address.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 
