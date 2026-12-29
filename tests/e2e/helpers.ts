@@ -44,20 +44,21 @@ export async function createInvoice(page: Page, data: Record<string, unknown> = 
 export const ledger = async (request: APIRequestContext, id: string, change: Record<string, unknown>) =>
   expect((await request.post(`${process.env.MOCK_URL ?? 'http://localhost:3101'}/__test/invoices/${id}`, { data: change })).status()).toBe(200);
 
-type FreighterOptions = { installed?: boolean; passphrase?: string; reject?: 'once' | 'always'; tamper?: boolean };
+type FreighterOptions = { installed?: boolean; passphrase?: string; reject?: 'once' | 'always'; tamper?: boolean; whileSigning?: () => Promise<unknown> };
 
 /** Answers Freighter's real message protocol, so the real client library runs. Signs with a real key. */
-export async function stubFreighter(page: Page, { installed = true, passphrase = Networks.TESTNET, reject, tamper }: FreighterOptions = {}) {
+export async function stubFreighter(page: Page, { installed = true, passphrase = Networks.TESTNET, reject, tamper, whileSigning }: FreighterOptions = {}) {
   const payer = Keypair.random();
   const state = { signatures: 0, passphrase };
   let rejections = reject === 'always' ? Infinity : reject === 'once' ? 1 : 0;
-  await page.exposeFunction('__freighter', (message: { type: string; transactionXdr?: string }) => {
+  await page.exposeFunction('__freighter', async (message: { type: string; transactionXdr?: string }) => {
     switch (message.type) {
       case 'REQUEST_CONNECTION_STATUS': return { isConnected: true };
       case 'REQUEST_ACCESS': return { publicKey: payer.publicKey() };
       case 'REQUEST_NETWORK_DETAILS': return { networkDetails: { network: 'X', networkName: 'X', networkUrl: '', networkPassphrase: state.passphrase } };
       case 'SUBMIT_TRANSACTION': {
         if (rejections-- > 0) return { apiError: { code: -4, message: 'The user rejected this request.' } };
+        await whileSigning?.();
         const tx = TransactionBuilder.fromXDR(tamper ? tampered(payer) : message.transactionXdr!, Networks.TESTNET);
         tx.sign(payer);
         state.signatures++;

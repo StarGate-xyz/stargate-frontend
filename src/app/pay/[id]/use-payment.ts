@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { lookupTransaction, submitTransaction } from '@/lib/horizon';
 import { problemBeforeSubmit, problemFromHorizon, type Problem } from '@/lib/problems';
 import { canNoLongerLand, clearSubmission, loadSubmission, saveSubmission, type Submission } from '@/lib/submission';
@@ -56,6 +56,9 @@ export function usePayment(id: string) {
       signed = await sign(wallet, { xdr, payer, passphrase: network.passphrase, network: network.name });
       if (!sameTransaction(signed, payment)) throw new UnexpectedTransaction('The wallet returned a different transaction.');
       hash = await transactionHash(payment, network.passphrase);
+      // Signing can take minutes. Someone else may have paid meanwhile, or the merchant may have cancelled.
+      const { invoice } = await api<Checkout>(`/checkout/${encodeURIComponent(id)}`);
+      if (invoice.status !== 'pending' || invoice.cancelling) throw new ApiError(409, 'INVOICE_NOT_PAYABLE', 'This invoice can no longer be paid.');
     } catch (err) {
       return stop(problemBeforeSubmit(err, wallet, network.name));
     }

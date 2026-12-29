@@ -19,6 +19,7 @@ const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
+  agentRules: false,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   // The API is served from our own origin so its session cookie is first-party.
   rewrites: async () => [{ source: '/api/v1/:path*', destination: `${apiUrl}/api/v1/:path*` }],

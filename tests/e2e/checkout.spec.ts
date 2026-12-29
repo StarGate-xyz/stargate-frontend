@@ -119,6 +119,20 @@ test('the wrong network is caught before anything is signed', async ({ page }) =
   await expect(page.getByText('Payment sent.')).toBeVisible();
 });
 
+for (const change of [{ status: 'paid' }, { cancelling: true }]) {
+  test(`nothing is sent when the invoice becomes ${JSON.stringify(change)} while the payer is signing`, async ({ page }) => {
+    const { id } = await createInvoice(page);
+    const { state } = await stubFreighter(page, { whileSigning: () => ledger(page.request, id, change) });
+    const horizon = await stubHorizon(page);
+    await page.goto(`/pay/${id}`);
+    await page.getByRole('button', PAY).click();
+    await expect(page.getByText('12.50 USDC to Corner Coffee').or(page.getByText('This invoice can no longer be paid'))).toBeVisible();
+    await expect.poll(() => state.signatures).toBe(1);
+    await page.waitForTimeout(500);
+    expect(horizon.posts).toHaveLength(0);
+  });
+}
+
 test('a missing wallet is explained', async ({ page }) => {
   await page.goto(`/pay/${(await createInvoice(page)).id}`);
   await page.getByRole('button', PAY).click();

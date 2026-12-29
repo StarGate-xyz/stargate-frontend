@@ -61,7 +61,7 @@ function Ready({ checkout, payment, offline, clockOffset }: { checkout: Checkout
     onAccepted: accepted,
     onLost: (refused) => stop({
       title: 'Your payment did not go through',
-      body: `${refused ? 'The network refused it' : 'It never reached the network and has now expired'}, so no USDC left your wallet.${payable || inFlight ? ' It is safe to pay again if the invoice is still open.' : ''}`,
+      body: `${refused ? 'The network refused it' : 'It never reached the network and has now expired'}, so no USDC left your wallet. It is safe to pay again if the invoice is still open.`,
     }),
   });
 

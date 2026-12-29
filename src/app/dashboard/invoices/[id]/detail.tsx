@@ -40,7 +40,7 @@ export function InvoiceDetail({ id }: { id: string }) {
       <div>
         <Link href="/dashboard/invoices" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">All invoices</Link>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{formatUsdc(invoice.amount_usdc)} USDC</h1>
+          <h1 className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl">{formatUsdc(invoice.amount_usdc)} USDC</h1>
           <StatusBadge status={invoice.status} cancelling={invoice.cancelling} />
         </div>
         <p className="mt-2 break-words text-lg text-muted">{invoiceName(invoice)}</p>
