@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react';
 import type { InvoiceStatus } from '@/lib/types';
 
-const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
+const cx = (...c: unknown[]) => c.filter(Boolean).join(' ');
 
 const BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 py-2 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 const VARIANTS = {

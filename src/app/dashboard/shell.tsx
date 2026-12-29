@@ -39,7 +39,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <Button variant="quiet" busy={logout.busy} onClick={() => void logout.run(async () => {
                 await api('/auth/logout', { method: 'POST' });
                 // A full load drops everything this account had on screen.
-                window.location.assign('/login');
+                window.location.replace('/login');
               })}>Log out</Button>
             </div>
           </div>

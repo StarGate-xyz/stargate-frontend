@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { Account, Asset, Keypair, MuxedAccount, Networks, Operation, StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
 
-const PORT = Number(process.env.MOCK_PORT ?? 3101);
+const MOCK_URL = new URL(process.env.MOCK_URL ?? 'http://localhost:3101');
 const APP_URL = process.env.APP_URL ?? 'http://localhost:3100';
 const ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const NETWORK = { name: 'testnet', passphrase: Networks.TESTNET, horizon_url: 'https://horizon-testnet.stellar.org', usdc_issuer: ISSUER };
@@ -310,4 +310,4 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: { code, message } }));
   }
-}).listen(PORT, () => console.log(`Mock Stargate API on http://localhost:${PORT}`));
+}).listen(Number(MOCK_URL.port), MOCK_URL.hostname.replace(/[[\]]/g, ''), () => console.log(`Mock Stargate API on ${MOCK_URL.origin}`));

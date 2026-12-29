@@ -15,6 +15,8 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // Runs as a long-lived Node server: `npm start`, or the Dockerfile.
+  output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],

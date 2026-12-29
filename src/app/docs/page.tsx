@@ -21,7 +21,7 @@ export default function DocsPage() {
   return (
     <>
       <SiteHeader />
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:py-14">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:py-14">
         <nav aria-label="On this page" className="lg:sticky lg:top-6 lg:self-start">
           <ul className="flex flex-wrap gap-x-5 lg:block">
             {SECTIONS.map(([id, label]) => <li key={id}><a href={`#${id}`} className="inline-flex min-h-11 items-center text-muted underline-offset-4 hover:text-ink hover:underline lg:min-h-9">{label}</a></li>)}

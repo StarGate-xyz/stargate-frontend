@@ -38,7 +38,7 @@ export function InvoiceList() {
         <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
         <ButtonLink href="/dashboard/invoices/new">New invoice</ButtonLink>
       </div>
-      <form key={base} role="search" className="flex flex-wrap items-end gap-3" onSubmit={(e) => {
+      <form key={`filters ${base}`} role="search" className="flex flex-wrap items-end gap-3" onSubmit={(e) => {
         e.preventDefault();
         show({ status, q: String(new FormData(e.currentTarget).get('q')).trim() });
       }}>
