@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          # The end-to-end tests run against the mock API.
+          API_URL: http://localhost:3101
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg API_URL=http://api.invalid -t web .
+      - name: Serves pages and their stylesheets
+        run: |
+          docker run -d --name web -p 3000:3000 -e PORT=3000 -e APP_URL=http://localhost:3000 web
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:3000/ -o page.html || { docker logs web; exit 1; }
+          css=$(grep -oE '/_next/static/[^"]+\.css' page.html | head -1)
+          test -n "$css" && curl -fsS "http://localhost:3000$css" -o /dev/null
