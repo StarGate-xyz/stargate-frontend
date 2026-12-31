@@ -62,7 +62,19 @@ test('never says start when a blocked wallet locked the money', async ({ page })
   await expect(page.locator(light('on'))).toHaveCount(0);
   await page.goto('/dashboard/jobs');
   await expect(page.getByText('Don’t start', { exact: true })).toBeVisible();
+});
+
+test('money from a blocked wallet has a way back', async ({ page }) => {
+  const { id } = await createJob(page);
+  await onLedger(page.request, id, { problem: 'client_blocked', client: 'GCLIENT', deliver_by: at(DAY) });
+  await page.goto(`/dashboard/jobs/${id}`);
+  await expect(page.getByRole('button', { name: 'Give the money back' })).toBeVisible();
   await page.goto(`/job/${id}`);
+  await expect(page.getByText(/Ada can return it now, or you can take it back after/)).toBeVisible();
+  await expect(page.locator('main').getByRole('button')).toHaveCount(0);
+  await onLedger(page.request, id, { deliver_by: at(-1000) });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Take $800.00 back' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Lock/ })).toHaveCount(0);
 });
 
@@ -71,10 +83,79 @@ test('warns when the last ledger check is old or Stargate is unreachable', async
   await onLedger(page.request, id, { ...locked(), synced_at: at(-10 * 60_000) });
   await page.goto(`/dashboard/jobs/${id}`);
   await expect(page.getByText('This may be out of date')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wait. We can’t check the money right now.');
+  await expect(page.locator(light('on'))).toHaveCount(0);
+  await page.goto('/dashboard/jobs');
+  await expect(page.getByText('Open to check')).toBeVisible();
+  await page.goto(`/job/${id}`);
+  await expect(page.getByText('This may be out of date')).toBeVisible();
+  await expect(page.locator(light('on'))).toHaveCount(0);
+  await page.goto(`/dashboard/jobs/${id}`);
   await onLedger(page.request, id, { synced_at: null });
   await page.reload();
   await expect(page.locator(light('on'))).toBeVisible();
   await expect(page.getByText('This may be out of date')).toHaveCount(0);
+  await page.route(`**/api/v1/job/${id}`, (route) => route.abort());
+  await expect(page.getByText('This may be out of date')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator(light('on'))).toHaveCount(0);
+});
+
+test('a wrong clock on this device changes nothing', async ({ page }) => {
+  const { id } = await createJob(page);
+  await onLedger(page.request, id, { ...locked(), deliver_by: at(-60_000) });
+  await page.clock.install({ time: Date.now() - 20 * 60_000 });
+  await page.goto(`/dashboard/jobs/${id}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The time to deliver is over');
+  await onLedger(page.request, id, locked());
+  await page.clock.setSystemTime(Date.now() + 20 * 60_000);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked for you. Start.');
+  await expect(page.getByText('This may be out of date')).toHaveCount(0);
+});
+
+test('never says paid while the money is still in the contract', async ({ page }) => {
+  const { id } = await createJob(page);
+  await onLedger(page.request, id, { ...delivered(), status: 'settled', outcome: 'approved', to_freelancer: '800.0000000', freelancer_due: '800.0000000' });
+  for (const path of [`/dashboard/jobs/${id}`, `/job/${id}`]) {
+    await page.goto(path);
+    await expect(page.getByText('$800.00 belongs to Ada, whose wallet couldn’t receive it yet.')).toBeVisible();
+    await expect(page.locator(light('on'))).toHaveCount(0);
+    await expect(page.getByText(/went to Ada|You were paid/)).toHaveCount(0);
+  }
+});
+
+test('the client sees the full address the money goes to', async ({ page }) => {
+  const { id, freelancer } = await createJob(page);
+  await page.goto(`/job/${id}`);
+  await expect(page.getByRole('link', { name: freelancer })).toHaveAttribute('href', new RegExp(`/account/${freelancer}$`));
+});
+
+test('a sent step waits for its own result, and a refusal says what did not happen', async ({ page }) => {
+  const { id } = await createJob(page);
+  await onLedger(page.request, id, locked());
+  // The freelancer delivers while the client's wallet is open.
+  await stubFreighter(page, { whileSigning: () => onLedger(page.request, id, delivered()) });
+  const horizon = await stubHorizon(page);
+  await page.goto(`/job/${id}`);
+  const approve = async () => {
+    await page.getByRole('button', { name: 'Approve and pay $800.00' }).click();
+    // The job was not locked from this browser's practice wallet, so it isn't offered.
+    await expect(page.getByRole('button', { name: /practice/ })).toHaveCount(0);
+    await page.getByRole('button', viaFreighter).click();
+  };
+  await approve();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ada says it’s done');
+  await expect(page.getByText('Sent. Waiting for the network…')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Something is wrong' })).toHaveCount(0);
+  await onLedger(page.request, id, { status: 'settled', outcome: 'approved', to_freelancer: '800.0000000' });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This job is finished');
+
+  await onLedger(page.request, id, { ...locked(), outcome: null });
+  horizon.submit = { codes: { transaction: 'tx_failed', operations: ['function_trapped'] } };
+  await page.reload();
+  await approve();
+  await expect(page.getByRole('alert').getByText(/^Your approval was not recorded\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve and pay $800.00' })).toBeEnabled();
 });
 
 test('explains what stopped a lock, and a refused or tampered transaction goes nowhere', async ({ page }) => {
@@ -140,6 +221,7 @@ test('a practice wallet needs nothing installed, and is refused off testnet', as
   const funded = new Set<string>();
   const sent: string[] = [];
   let hiccups = 1;
+  let broke = true;
   await page.route('https://friendbot.stellar.org/**', (route) => {
     if (hiccups-- > 0) return route.fulfill({ status: 503, headers: cors, body: '' });
     funded.add(new URL(route.request().url()).searchParams.get('addr')!);
@@ -153,6 +235,11 @@ test('a practice wallet needs nothing installed, and is refused off testnet', as
         ? route.fulfill({ headers: cors, json: { id, account_id: id, sequence: '1', balances: [{ asset_type: 'native', balance: '10000.0000000' }], signers: [], thresholds: {}, flags: {}, data: {}, data_attr: {}, _links: {} } })
         : route.fulfill({ status: 404, headers: cors, json: { status: 404, title: 'Resource Missing' } });
     }
+    const tx = new URLSearchParams(route.request().postData() ?? '').get('tx');
+    if (broke && tx && TransactionBuilder.fromXDR(tx, Networks.TESTNET).operations.some((o) => o.type === 'pathPaymentStrictReceive')) {
+      broke = false;
+      return route.fulfill({ status: 400, headers: cors, json: { status: 400, title: 'Transaction Failed', extras: { result_codes: { transaction: 'tx_failed', operations: ['op_success', 'op_over_source_max'] } } } });
+    }
     if (route.request().method() === 'POST') sent.push(new URLSearchParams(route.request().postData() ?? '').get('tx')!);
     return route.fulfill({ headers: cors, json: { hash: 'ab'.repeat(32), successful: true } });
   });
@@ -165,8 +252,10 @@ test('a practice wallet needs nothing installed, and is refused off testnet', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t start yet');
   const id = page.url().split('/').pop()!;
   await page.goto(`/job/${id}`);
-  await page.getByRole('button', { name: 'Lock $5.00' }).click();
-  await page.getByRole('button', { name: 'Try it with a practice wallet' }).click();
+  const tryLock = async () => { await page.getByRole('button', { name: 'Lock $5.00' }).click(); await page.getByRole('button', { name: 'Try it with a practice wallet' }).click(); };
+  await tryLock();
+  await expect(page.getByText(/free test money doesn’t cover this price/)).toBeVisible();
+  await tryLock();
   await expect(page.getByText('Sent. Waiting for the network…')).toBeVisible();
 
   const [first, second, lock] = sent.map((xdr) => TransactionBuilder.fromXDR(xdr, Networks.TESTNET) as Transaction);

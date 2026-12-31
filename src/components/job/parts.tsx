@@ -3,7 +3,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Dialog, ExternalLink, Notice, Spinner } from '@/components/ui';
 import { formatUsdc } from '@/lib/amount';
-import { formatDate, shorten } from '@/lib/format';
+import { explorerAccount, explorerContract, formatDate, shorten } from '@/lib/format';
+import { past } from '@/lib/job-state';
+import { savedPractice, type PracticeRole } from '@/lib/practice';
 import type { Job, JobAction, JobView } from '@/lib/types';
 import { preloadWallets, WALLET_NAMES } from '@/lib/wallets';
 import type { JobWallet, Stepper } from './use-step';
@@ -35,9 +37,11 @@ export function Terms({ job, network }: JobView) {
     ['Job', job.title],
     ['Price', `${money(job.amount_usdc)}, paid in USDC`],
     ['Freelancer', job.freelancer_name],
+    ['Paid to', <><ExternalLink href={explorerAccount(job.freelancer, network.name)} className="break-all font-mono text-sm">{job.freelancer}</ExternalLink><span className="mt-1 block text-sm text-muted">We don’t check names. If you’re not sure who sent this link, compare this address with {job.freelancer_name}.</span></>],
     ['Time to deliver', job.deliver_by ? `Until ${formatDate(job.deliver_by)}` : `${job.deliver_days} ${job.deliver_days === 1 ? 'day' : 'days'} from when the money is locked`],
     ['Time to check the work', `${Math.round(job.review_secs / 86_400)} days after delivery`],
     ['If you disagree', <>A referee decides who gets what within 30 days. If they don’t, it is split in half. <span className="break-all font-mono text-sm">{shorten(job.referee)}</span></>],
+    ['Where the money waits', <ExternalLink key="contract" href={explorerContract(job.contract_id, network.name)} className="break-all font-mono text-sm">{job.contract_id}</ExternalLink>],
     ...(network.name === 'testnet' ? [['Network', 'Stellar testnet. Not real money.'] as [string, ReactNode]] : []),
   ];
   return (
@@ -49,22 +53,28 @@ export function Terms({ job, network }: JobView) {
 
 /** What happened to the money, for either side. */
 export function settledText(job: Job): string {
-  const [to, back] = [job.to_freelancer ?? '0', job.amount_usdc];
+  const [to, all] = [job.to_freelancer ?? '0', money(job.amount_usdc)];
+  // Settled is not the same as received: a wallet that can't take USDC leaves its share in the contract.
+  const freelancer = isZero(job.freelancer_due) ? `went to ${job.freelancer_name}` : `belongs to ${job.freelancer_name}, whose wallet couldn’t receive it yet`;
+  const client = isZero(job.client_due) ? 'went back to the client' : 'belongs to the client, whose wallet couldn’t receive it yet';
   switch (job.outcome) {
-    case 'approved': return `The client approved the work. ${money(back)} went to ${job.freelancer_name}.`;
-    case 'silence': return `The client didn’t object in time, so ${money(back)} went to ${job.freelancer_name}.`;
-    case 'refunded': return `${job.freelancer_name} gave the money back. ${money(back)} went to the client.`;
-    case 'not_delivered': return `Nothing was delivered in time, so ${money(back)} went back to the client.`;
+    case 'approved': return `The client approved the work. ${all} ${freelancer}.`;
+    case 'silence': return `The client didn’t object in time, so ${all} ${freelancer}.`;
+    case 'refunded': return `${job.freelancer_name} gave the money back. ${all} ${client}.`;
+    case 'not_delivered': return `Nothing was delivered in time, so ${all} ${client}.`;
     case 'refereed': return `The referee gave ${money(to)} to ${job.freelancer_name} and the rest to the client.`;
     case 'referee_silent': return 'The referee didn’t decide in time, so the money was split in half.';
     default: return '';
   }
 }
 
+/** Who has to sign. Steps that aren't listed can be sent by anyone. */
+const SIGNER: Partial<Record<JobAction, 'client' | 'freelancer'>> = { approve: 'client', dispute: 'client', reclaim: 'client', deliver: 'freelancer', refund: 'freelancer' };
+
 type Ask = { action: JobAction; label: string; title: string; body: ReactNode; variant?: 'primary' | 'secondary' | 'quiet' };
 
 /** Buttons for the steps open right now. Each one first says what it does, then asks for a signature. */
-export function Steps({ view, stepper, asks }: { view: JobView; stepper: Stepper; asks: Ask[] }) {
+export function Steps({ view, stepper, asks, role }: { view: JobView; stepper: Stepper; asks: Ask[]; role: PracticeRole }) {
   const { step, problem, start, confirm, stop } = stepper;
   const [asking, setAsking] = useState<Ask>();
   useEffect(preloadWallets, []);
@@ -79,7 +89,9 @@ export function Steps({ view, stepper, asks }: { view: JobView; stepper: Stepper
       </section>
     );
   }
-  const practice = view.network.name === 'testnet';
+  // Only offered when it can do the step: a job locked from a real wallet needs that wallet.
+  const party = asking && SIGNER[asking.action];
+  const practice = view.network.name === 'testnet' && asking !== undefined && (!party || view.job[party] === savedPractice(role));
   const working = step.kind === 'idle' ? undefined : step;
   const pick = (wallet: JobWallet) => { const { action } = asking!; setAsking(undefined); void start(view, action, wallet); };
   return (
@@ -106,17 +118,14 @@ export function Steps({ view, stepper, asks }: { view: JobView; stepper: Stepper
 
 /** Steps anyone may take once time is up. They usually happen by themselves. */
 export function overdue(job: Job, now: number | undefined): Ask[] {
-  if (now === undefined) return [];
-  const past = (iso: string | null) => iso !== null && Date.parse(iso) < now;
-  if (job.status === 'delivered' && past(job.review_ends)) return [{ action: 'claim', label: 'Pay out now', title: 'Pay out now?', body: `The time to check the work is over. ${money(job.amount_usdc)} goes to ${job.freelancer_name}.` }];
-  if (job.status === 'disputed' && past(job.referee_ends)) return [{ action: 'split', label: 'Split the money', title: 'Split the money?', body: 'The referee didn’t decide in time. Each side gets half.' }];
+  if (job.status === 'delivered' && past(job.review_ends, now)) return [{ action: 'claim', label: 'Pay out now', title: 'Pay out now?', body: `The time to check the work is over. ${money(job.amount_usdc)} goes to ${job.freelancer_name}.` }];
+  if (job.status === 'disputed' && past(job.referee_ends, now)) return [{ action: 'split', label: 'Split the money', title: 'Split the money?', body: 'The referee didn’t decide in time. Each side gets half.' }];
   if (job.status === 'settled' && !(isZero(job.freelancer_due) && isZero(job.client_due))) return [{ action: 'withdraw', label: 'Try paying it again', title: 'Try again?', body: 'The money can only go to the side it belongs to.', variant: 'secondary' }];
   return [];
 }
 
 /** Shown when what is on screen may be out of date. Someone could start work because of it. */
-export function Freshness({ job, offline, now }: { job: Job; offline: boolean; now: number | undefined }) {
-  const stale = now !== undefined && job.synced_at !== null && now - Date.parse(job.synced_at) > 120_000;
-  if (!offline && !stale) return null;
+export function Freshness({ job, doubt }: { job: Job; doubt: boolean }) {
+  if (!doubt) return null;
   return <Notice tone="warn" title="This may be out of date">{job.synced_at ? `We last checked the money on ${formatDate(job.synced_at)}. ` : ''}We keep trying. Don’t start work or send anything because of this page until this message is gone.</Notice>;
 }

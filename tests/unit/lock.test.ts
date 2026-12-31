@@ -47,6 +47,11 @@ describe('a job’s transaction', () => {
     ['someone else’s money', { signer: other }], ['another source', { source: other }], ['a huge fee', { fee: '10000001' }], ['two calls', { twice: true }],
   ])('is refused for %s', async (_, change) => { await expect(check(change)).rejects.toThrow(UnexpectedTransaction); });
 
+  it('is refused when the API itself names a contract we don’t know, even if everything else agrees', async () => {
+    const contract_id = 'CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2';
+    await expect(checkStep(lockTx({ contract: contract_id }).toXDR(), 'lock', client.publicKey(), { ...job, contract_id })).rejects.toThrow('a contract we don’t know');
+  });
+
   it('is refused when it is a plain payment, already signed, or not a transaction', async () => {
     const pay = new TransactionBuilder(new Account(client.publicKey(), '41'), { fee: '100', networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.createAccount({ destination: other, startingBalance: '5' })).setTimeout(60).build().toXDR();

@@ -12,6 +12,12 @@ export type PreparedStep = { maxTime: number; body: Uint8Array<ArrayBuffer> };
 
 type Terms = Pick<Job, 'id' | 'freelancer' | 'referee' | 'amount_usdc' | 'deliver_days' | 'review_secs'>;
 
+/**
+ * The only contract this page will have anyone sign for. Fixed here, not taken from the API, so a
+ * hacked API can't point people at a contract of its own. Its token is fixed too, and it calls
+ * nothing else, so any extra approval hidden in a transaction can't be used by anyone.
+ */
+export const LOCK_CONTRACT = process.env.NEXT_PUBLIC_LOCK_CONTRACT_ID || 'CCO2IEA63JKH5RN6FUWK7VOEHJSEEEAVASA7DU2D66X2DYMMIAA3CG32';
 /** The most one step may cost in network fees: 1 XLM. */
 const MAX_FEE_STROOPS = 10_000_000;
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -67,6 +73,7 @@ const termsValue = (t: Terms) => join(
 export const lockKey = async (t: Terms): Promise<Uint8Array> => new Uint8Array(await crypto.subtle.digest('SHA-256', termsValue(t)));
 
 export async function checkStep(xdr: string, action: JobAction, signer: string, job: Terms & Pick<Job, 'contract_id'>): Promise<PreparedStep> {
+  if (job.contract_id !== LOCK_CONTRACT) throw new UnexpectedTransaction('This job uses a contract we don’t know.');
   const args = action === 'lock' ? [accountValue(signer), termsValue(job)] : [bytesValue(await lockKey(job))];
   const expected = join(u32(0), contractAddress(job.contract_id), text(action), u32(args.length), ...args);
   try {

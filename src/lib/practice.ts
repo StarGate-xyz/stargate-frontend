@@ -13,10 +13,16 @@ const ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const MAX_XLM = '5000';
 const TRIES = 4;
 const storageKey = (role: PracticeRole) => `stargate:practice:${role}`;
+const addressKey = (role: PracticeRole) => `${storageKey(role)}:address`;
 const sdk = () => import('@stellar/stellar-sdk');
 
 function onlyTestnet(passphrase: string) {
   if (passphrase !== TESTNET) throw new WalletError('failed', 'Practice wallets only exist on testnet.');
+}
+
+/** The address of this browser's practice wallet, if there is one. Known without loading the SDK. */
+export function savedPractice(role: PracticeRole): string | undefined {
+  try { return localStorage.getItem(addressKey(role)) ?? undefined; } catch { return undefined; }
 }
 
 async function keypair(role: PracticeRole) {
@@ -27,14 +33,22 @@ async function keypair(role: PracticeRole) {
   } catch { /* damaged or blocked: make a new one */ }
   const made = Keypair.random();
   // Without storage the next step would sign with a different wallet, so stop here instead.
-  try { localStorage.setItem(storageKey(role), made.secret()); } catch { throw new WalletError('failed', 'This browser does not let us keep a practice wallet.'); }
+  try { localStorage.setItem(storageKey(role), made.secret()); localStorage.setItem(addressKey(role), made.publicKey()); } catch { throw new WalletError('failed', 'This browser does not let us keep a practice wallet.'); }
   return made;
+}
+
+/** Answers that stay the same however often we ask. */
+const OUT_OF_MONEY = ['op_over_source_max', 'op_over_sendmax', 'op_too_few_offers', 'op_underfunded', 'op_low_reserve', 'tx_insufficient_balance'];
+function refusal(err: unknown): string[] {
+  const codes = (err as { response?: { data?: { extras?: { result_codes?: { transaction?: string; operations?: string[] } } } } })?.response?.data?.extras?.result_codes;
+  return codes ? [codes.transaction ?? '', ...(codes.operations ?? [])] : [];
 }
 
 /** The faucet and the test exchange drop requests now and then. Every step here checks first, so repeating is safe. */
 async function patiently<T>(work: () => Promise<T>): Promise<T> {
   for (let i = 1; ; i++) {
     try { return await work(); } catch (err) {
+      if (refusal(err).some((c) => OUT_OF_MONEY.includes(c))) throw new WalletError('failed', 'Its free test money doesn’t cover this price. Try a smaller job, or open this link in a private window to get a new practice wallet.');
       if (i === TRIES) throw new WalletError('failed', `The test network is not answering: ${(err as Error).message}`);
       await new Promise((done) => setTimeout(done, 1_500 * i));
     }

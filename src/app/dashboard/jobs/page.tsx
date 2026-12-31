@@ -12,9 +12,15 @@ import { useAction, useApi } from '@/lib/use-api';
 type Page = { jobs: Job[]; next_cursor: string | null };
 
 const LABELS: Record<Job['status'], [string, string]> = {
-  waiting: ['Don’t start yet', 'bg-sunken text-muted'], locked: ['Locked. Start.', 'bg-ok-tint text-ok'], delivered: ['Client is checking', 'bg-warn-tint text-warn'],
+  waiting: ['Don’t start yet', 'bg-sunken text-muted'], locked: ['Open to check', 'bg-warn-tint text-warn'], delivered: ['Client is checking', 'bg-warn-tint text-warn'],
   disputed: ['Referee deciding', 'bg-warn-tint text-warn'], settled: ['Finished', 'bg-sunken text-muted'],
 };
+
+/** This list doesn't refresh, so it never says "start". Only the job's own page does. */
+function Status({ job }: { job: Job }) {
+  const [label, look] = job.safe_to_start ? ['Money locked', 'bg-ok-tint text-ok'] : LABELS[job.status];
+  return <Tag className={look}>{label}</Tag>;
+}
 
 export default function JobsPage() {
   const { data, error, reload } = useApi<Page>('/jobs');
@@ -36,7 +42,7 @@ export default function JobsPage() {
             <li key={j.id}>
               <Link href={`/dashboard/jobs/${j.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-sunken">
                 <span className="min-w-0"><span className="block truncate font-semibold">{j.title}</span><span className="block text-sm text-muted">{money(j.amount_usdc)} · {formatDate(j.created_at)}</span></span>
-                {j.problem ? <Tag className="bg-bad-tint text-bad">Don’t start</Tag> : <Tag className={LABELS[j.status][1]}>{LABELS[j.status][0]}</Tag>}
+                {j.problem ? <Tag className="bg-bad-tint text-bad">Don’t start</Tag> : <Status job={j} />}
               </Link>
             </li>
           ))}

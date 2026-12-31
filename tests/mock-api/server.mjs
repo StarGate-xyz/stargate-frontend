@@ -64,7 +64,11 @@ const own = (list, id, what) => {
 const password = (v) => { if (typeof v !== 'string' || v.length < 10 || v.length > 200) throw invalid('password: must be at least 10 characters'); return v; };
 const LOCK = 'CCO2IEA63JKH5RN6FUWK7VOEHJSEEEAVASA7DU2D66X2DYMMIAA3CG32';
 const REFEREE = 'GBVO6AGTW3NOV5HMRS24YG6H2D5PZRPDSQYFVISZOOUIDSIFD3QBOJBF';
-const jobView = ({ merchant_id, prepare_error: _e, ...j }) => ({ ...j, freelancer_name: merchants.get(merchant_id).name, synced_at: j.synced_at ?? now() });
+const jobView = ({ merchant_id, prepare_error: _e, ...j }) => {
+  const synced_at = j.synced_at ?? now();
+  const safe_to_start = j.status === 'locked' && !j.problem && Date.parse(j.deliver_by) > Date.now() && Date.now() - Date.parse(synced_at) < 120_000;
+  return { ...j, freelancer_name: merchants.get(merchant_id).name, synced_at, safe_to_start };
+};
 const jobTerms = (j) => {
   const fields = {
     amount: nativeToScVal(stroops(j.amount_usdc), { type: 'i128' }), delivery_secs: nativeToScVal(BigInt(j.deliver_days * 86_400), { type: 'u64' }),

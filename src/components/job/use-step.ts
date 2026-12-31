@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { submitTransaction } from '@/lib/horizon';
 import { checkStep, type PreparedStep } from '@/lib/lock';
-import { problemBeforeSubmit, problemFromHorizon, type Problem } from '@/lib/problems';
+import { finished } from '@/lib/job-state';
+import { problemBeforeSubmit, problemFromStep, type Problem } from '@/lib/problems';
 import type { Job, JobAction, JobView, Prepared } from '@/lib/types';
 import { toStroops } from '@/lib/amount';
 import { openPractice, signPractice, type PracticeRole } from '@/lib/practice';
@@ -18,14 +19,12 @@ export type Step =
   | { kind: 'connecting' | 'preparing' | 'signing'; action: JobAction; wallet: JobWallet }
   /** Albedo only: its second window has to open from a fresh click. */
   | ({ kind: 'ready' } & Unsigned)
-  /** Handed to the network. Over once the job itself has changed. */
-  | { kind: 'sent'; action: JobAction; from: string };
+  /** Handed to the network. Over once the job itself shows it, or `failed`. */
+  | { kind: 'sent'; action: JobAction; before: Job; xdr: string; failed?: Problem };
 
 /** How long to wait for the job to change before offering another try. */
 const GIVE_UP_MS = 60_000;
 const USDC_CODES = ['PAYER_ACCOUNT_NOT_FOUND', 'PAYER_NO_USDC_TRUSTLINE', 'PAYER_INSUFFICIENT_USDC'];
-
-const mark = (j: Job) => [j.status, j.freelancer_due, j.client_due].join(' ');
 
 function problemOf(err: unknown, wallet: JobWallet, network: 'testnet' | 'public'): Problem {
   if (wallet === 'practice' && err instanceof WalletError) return { title: 'The practice wallet didn’t work', body: `${err.message} Nothing was sent. Try again in a moment.` };
@@ -43,20 +42,24 @@ function problemOf(err: unknown, wallet: JobWallet, network: 'testnet' | 'public
  */
 export function useStep(view: JobView | undefined, role: PracticeRole) {
   const [state, setState] = useState<Step>({ kind: 'idle' });
-  const [problem, setProblem] = useState<Problem>();
+  const [stopped, setProblem] = useState<Problem>();
   const busy = useRef(false);
 
-  // Finished as soon as the job says so.
-  const step: Step = state.kind === 'sent' && view && mark(view.job) !== state.from ? { kind: 'idle' } : state;
+  // Finished as soon as the job says so, even if we were told it failed.
+  const done = state.kind === 'sent' && view !== undefined && finished(state.action, view.job, state.before);
+  const failed = state.kind === 'sent' && !done ? state.failed : undefined;
+  const step: Step = done || failed ? { kind: 'idle' } : state;
+  const problem = failed ?? stopped;
+  const fail = (xdr: string, reason: Problem) => setState((s) => (s.kind === 'sent' && s.xdr === xdr ? { ...s, failed: reason } : s));
+  const sentXdr = state.kind === 'sent' ? state.xdr : undefined;
   const sent = step.kind === 'sent';
   useEffect(() => {
     if (!sent) return;
     const timer = setTimeout(() => {
-      setProblem({ title: 'We couldn’t confirm that yet', body: 'The network may be slow. You can wait, or try again: this can only happen once, so you can’t pay twice.' });
-      setState({ kind: 'idle' });
+      fail(sentXdr!, { title: 'We couldn’t confirm that yet', body: 'The network may be slow. You can wait, or try again: this can only happen once, so you can’t pay twice.' });
     }, GIVE_UP_MS);
     return () => clearTimeout(timer);
-  }, [sent]);
+  }, [sent, sentXdr]);
 
   const stop = (reason?: Problem) => { setProblem(reason); setState({ kind: 'idle' }); };
   const exclusively = async (action: () => Promise<void>) => {
@@ -76,9 +79,11 @@ export function useStep(view: JobView | undefined, role: PracticeRole) {
     } catch (err) {
       return stop(problemOf(err, wallet, network.name));
     }
-    setState({ kind: 'sent', action, from: mark(job) });
-    const result = await submitTransaction(network.horizon_url, signed, hash);
-    if (result.kind === 'failed') stop(problemFromHorizon(result.codes));
+    setState({ kind: 'sent', action, before: job, xdr });
+    // Not awaited: the job page can move on before Horizon answers, and the next step must not be ignored.
+    void submitTransaction(network.horizon_url, signed, hash).then((result) => {
+      if (result.kind === 'failed') fail(xdr, problemFromStep(action, result.codes));
+    });
   };
 
   const start = (view: JobView, action: JobAction, wallet: JobWallet) => exclusively(async () => {

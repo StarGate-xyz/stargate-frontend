@@ -3,7 +3,7 @@ import { createInvoice, expect, ISSUER, ledger, PASSWORD, signUp, test } from '.
 
 test('a new merchant gets from sign-up to a shareable invoice', async ({ page, context }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Create an account' }).first().click();
+  await page.getByRole('link', { name: 'Create your first job' }).first().click();
   await page.getByLabel('Business name').fill('Corner Coffee');
   await page.getByLabel('Email').fill(`e2e${Date.now()}@example.com`);
   await page.getByLabel('Password').fill('short');
@@ -22,12 +22,12 @@ test('a new merchant gets from sign-up to a shareable invoice', async ({ page, c
   await page.getByRole('button', { name: 'Continue' }).click();
 
   // The session is not readable from scripts.
-  await expect(page).toHaveURL('/dashboard');
+  await expect(page).toHaveURL('/dashboard/jobs/new');
   expect(await page.evaluate(() => document.cookie + JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('sg_session');
   expect((await context.cookies()).find((c) => c.name === 'sg_session')?.httpOnly).toBe(true);
 
   // Onboarding, including an account that can't receive USDC yet.
-  await page.getByRole('link', { name: 'Set address' }).click();
+  await page.getByRole('link', { name: 'Set payout address' }).click();
   await page.getByLabel('Stellar address').fill(ISSUER);
   await page.locator('[name=password]').first().fill(PASSWORD);
   await page.getByRole('button', { name: 'Save address' }).click();

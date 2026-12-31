@@ -36,6 +36,8 @@ export type Job = {
   disputed_at: string | null; referee_ends: string | null; to_freelancer: string | null; freelancer_due: string; client_due: string;
   /** When the API last read the ledger for this job. */
   synced_at: string | null; created_at: string; job_url: string; freelancer_name: string;
+  /** The API's own answer to "may I start?" at the moment it replied. */
+  safe_to_start: boolean;
 };
 export type JobView = { job: Job; network: Network };
 export type JobAction = 'lock' | 'approve' | 'dispute' | 'reclaim' | 'deliver' | 'refund' | 'claim' | 'split' | 'withdraw';

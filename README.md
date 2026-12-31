@@ -27,6 +27,12 @@ The web app of **Stargate**: a client locks the full price of a job before a fre
 - Before a wallet sees a transaction, the page decodes it and refuses anything but this invoice's exact amount, asset and address.
 - The transaction hash is computed and stored in the tab before submitting. If the connection drops, the page asks the ledger about that exact transaction, and offers another try only once it can no longer land.
 
+## How the green light protects the freelancer
+
+- It is green only while the price is locked, there is time left to deliver, and the ledger was read in the last two minutes. If Stargate can't check, the page says to wait.
+- The server's clock decides, not the device's.
+- The lock contract is fixed in the app. Before a wallet sees a transaction, the page builds the expected call itself and refuses anything else, even if the API sent it.
+
 ## Run it locally
 
 You need Node 22 or newer.
@@ -48,6 +54,7 @@ API_URL=http://localhost:3101 npm run dev
 | --- | --- | --- |
 | `API_URL` | **at build time** | Where the API runs. The app serves it under its own `/api/v1`, so the session cookie is first-party. |
 | `APP_URL` | at run time | Public address of this app, for link previews and code samples. Must match the API's `APP_URL`. |
+| `NEXT_PUBLIC_LOCK_CONTRACT_ID` | **at build time** | Only if you deployed your own lock contract: its id. The app refuses to have anyone sign for a contract it doesn't know. |
 | `PORT` | at run time | Port to listen on. The default is 3100. |
 
 ## Check your changes
