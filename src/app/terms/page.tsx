@@ -7,9 +7,10 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms">
       <h2>What this is</h2>
-      <p>Stargate is open source software that creates USDC invoices on the Stellar network and reports when they are paid. The service at this address runs on Stellar testnet, for trying things out. Testnet USDC and XLM have no value.</p>
+      <p>Stargate is open source software that lets a client lock the price of a job before it starts, and creates plain USDC invoices, on the Stellar network. The service at this address runs on Stellar testnet, for trying things out. Testnet USDC and XLM have no value.</p>
       <h2>Your money</h2>
-      <p>Stargate never holds funds. Payments go from the payer’s wallet to the merchant’s account and can’t be reversed by us. Refunds are between the merchant and the payer.</p>
+      <p>Invoice payments go straight from the payer’s wallet to the merchant’s account. Refunds are between the two of them.</p>
+      <p>The price of a job waits in a public contract until the job ends. The contract has no owner, so we can’t move, freeze or return that money. On testnet we act as the referee: if both sides disagree, we decide how that one payment is split. The contract has not been audited.</p>
       <h2>Your account</h2>
       <ul>
         <li>Keep your password, recovery code, API keys and webhook secrets private.</li>

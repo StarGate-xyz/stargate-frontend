@@ -21,5 +21,7 @@ export function formatRemaining(ms: number): string {
 
 export const explorerTx = (hash: string, network: 'testnet' | 'public' = 'testnet'): string =>
   `https://stellar.expert/explorer/${network}/tx/${encodeURIComponent(hash)}`;
+export const explorerContract = (id: string, network: 'testnet' | 'public' = 'testnet'): string =>
+  `https://stellar.expert/explorer/${network}/contract/${encodeURIComponent(id)}`;
 export const explorerAccount = (address: string, network: 'testnet' | 'public' = 'testnet'): string =>
   `https://stellar.expert/explorer/${network}/account/${encodeURIComponent(address)}`;

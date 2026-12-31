@@ -7,13 +7,13 @@ import './globals.css';
 const sans = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font-schibsted', display: 'swap' });
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono', display: 'swap' });
 
-const description = 'Create an invoice, share the link and get paid in USDC straight to your own Stellar wallet. Open source, on Stellar testnet today.';
+const description = 'Your client locks the full price before you start. You are paid when they approve, or when they go quiet. Open source, on Stellar testnet today.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: 'Stargate: USDC payments straight to your wallet', template: '%s · Stargate' },
+  title: { default: 'Stargate: don’t start until it’s green', template: '%s · Stargate' },
   description,
-  openGraph: { type: 'website', siteName: 'Stargate', title: 'USDC payments straight to your wallet', description },
+  openGraph: { type: 'website', siteName: 'Stargate', title: 'Don’t start until it’s green', description },
   twitter: { card: 'summary_large_image' },
 };
 

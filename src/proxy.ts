@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 // Where payers' browsers submit transactions. Must cover the API's HORIZON_URL, or wallet payments fail.
 const HORIZON = process.env.HORIZON_URL
   ? new URL(process.env.HORIZON_URL).origin
-  : 'https://horizon-testnet.stellar.org https://horizon.stellar.org';
+  : 'https://horizon.stellar.org';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -15,7 +15,8 @@ function contentSecurityPolicy(nonce: string): string {
     "img-src 'self' data:",
     "font-src 'self'",
     "manifest-src 'self'",
-    `connect-src 'self' ${HORIZON}${isDev ? ' ws:' : ''}`,
+    // Practice wallets always use the public testnet and its faucet.
+    `connect-src 'self' https://friendbot.stellar.org https://horizon-testnet.stellar.org ${HORIZON}${isDev ? ' ws:' : ''}`,
     "form-action 'self'",
     "base-uri 'none'",
     "object-src 'none'",
@@ -40,7 +41,7 @@ export function proxy(request: NextRequest) {
   headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
-  if (pathname.startsWith('/pay/') || pathname.startsWith('/dashboard')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (pathname.startsWith('/pay/') || pathname.startsWith('/job/') || pathname.startsWith('/dashboard')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;
 }
 

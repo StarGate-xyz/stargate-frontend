@@ -1,9 +1,9 @@
 // An in-memory stand-in for the Stargate API (docs/API.md in stargate-backend).
 // For development and tests only. It never ships with the app. State is lost on exit.
 // Routes under /__test let the tests play the part of the ledger and reconciler.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
-import { Account, Asset, Keypair, MuxedAccount, Networks, Operation, StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
+import { Account, Address, Asset, Contract, Keypair, MuxedAccount, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 
 const MOCK_URL = new URL(process.env.MOCK_URL ?? 'http://localhost:3101');
 const APP_URL = process.env.APP_URL ?? 'http://localhost:3100';
@@ -14,6 +14,7 @@ const AMOUNT = /^\d{1,12}(\.\d{1,7})?$/;
 const merchants = new Map();
 const sessions = new Map();
 const invoices = new Map();
+const jobs = new Map();
 const streams = new Map();
 let nextMuxedId = 1n;
 
@@ -61,6 +62,21 @@ const own = (list, id, what) => {
   return found;
 };
 const password = (v) => { if (typeof v !== 'string' || v.length < 10 || v.length > 200) throw invalid('password: must be at least 10 characters'); return v; };
+const LOCK = 'CCO2IEA63JKH5RN6FUWK7VOEHJSEEEAVASA7DU2D66X2DYMMIAA3CG32';
+const REFEREE = 'GBVO6AGTW3NOV5HMRS24YG6H2D5PZRPDSQYFVISZOOUIDSIFD3QBOJBF';
+const jobView = ({ merchant_id, prepare_error: _e, ...j }) => {
+  const synced_at = j.synced_at ?? now();
+  const safe_to_start = j.status === 'locked' && !j.problem && Date.parse(j.deliver_by) > Date.now() && Date.now() - Date.parse(synced_at) < 120_000;
+  return { ...j, freelancer_name: merchants.get(merchant_id).name, synced_at, safe_to_start };
+};
+const jobTerms = (j) => {
+  const fields = {
+    amount: nativeToScVal(stroops(j.amount_usdc), { type: 'i128' }), delivery_secs: nativeToScVal(BigInt(j.deliver_days * 86_400), { type: 'u64' }),
+    freelancer: new Address(j.freelancer).toScVal(), id: xdr.ScVal.scvBytes(Buffer.from(j.id.replaceAll('-', ''), 'hex')),
+    referee: new Address(j.referee).toScVal(), review_secs: nativeToScVal(BigInt(j.review_secs), { type: 'u64' }),
+  };
+  return xdr.ScVal.scvMap(Object.entries(fields).map(([k, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val })));
+};
 const delivery = (event_type) => ({
   id: randomUUID(), event_type, invoice_id: null, status: 'pending', attempts: 0, response_code: null, last_error: null,
   next_attempt_at: now(), delivered_at: null, created_at: now(),
@@ -211,6 +227,38 @@ const routes = [
     const beat = setInterval(() => res.write(': keep-alive\n\n'), 15_000);
     req.on('close', () => { clearInterval(beat); open.delete(res); });
   }],
+  ['POST', '/jobs', ({ req, body }) => {
+    const m = currentOrKey(req);
+    if (!body.title?.trim()) throw invalid('title: required');
+    if (typeof body.amount_usdc !== 'string' || !AMOUNT.test(body.amount_usdc) || stroops(body.amount_usdc) === 0n) throw invalid('amount_usdc: must be more than zero');
+    if (!m.stellar_address) throw new Fail(409, 'PAYOUT_ADDRESS_REQUIRED', 'Add a payout address before creating jobs.');
+    if (stroops(body.amount_usdc) > stroops('1000')) throw new Fail(422, 'AMOUNT_TOO_LARGE', 'One job can lock at most 1000 USDC for now.');
+    const id = randomUUID();
+    const job = {
+      id, title: body.title.trim(), amount_usdc: seven(body.amount_usdc), freelancer: m.stellar_address, referee: REFEREE, contract_id: LOCK,
+      deliver_days: body.deliver_in_days ?? 14, review_secs: 604_800, status: 'waiting', outcome: null, problem: null, client: null, locked_at: null, deliver_by: null,
+      delivered_at: null, review_ends: null, disputed_at: null, referee_ends: null, to_freelancer: null, freelancer_due: '0.0000000', client_due: '0.0000000',
+      created_at: now(), job_url: `${APP_URL}/job/${id}`, merchant_id: m.id,
+    };
+    jobs.set(id, job);
+    return [201, { job: jobView(job) }];
+  }],
+  ['GET', '/jobs', ({ req, query }) => {
+    const m = currentOrKey(req);
+    const all = [...jobs.values()].reverse().filter((j) => j.merchant_id === m.id);
+    const from = query.get('cursor') ? all.findIndex((j) => j.id === query.get('cursor')) + 1 : 0;
+    const page = all.slice(from, from + 25);
+    return [200, { jobs: page.map(jobView), next_cursor: from + 25 < all.length ? page.at(-1).id : null }];
+  }],
+  ['GET', '/job/:id', ({ id }) => [200, { job: jobView(own([...jobs.values()], id, 'JOB')), network: NETWORK }]],
+  ['POST', '/job/:id/prepare', ({ id, body }) => {
+    const j = own([...jobs.values()], id, 'JOB');
+    if (j.prepare_error) throw new Fail(...j.prepare_error);
+    const args = body.action === 'lock' ? [new Address(body.signer).toScVal(), jobTerms(j)] : [xdr.ScVal.scvBytes(createHash('sha256').update(jobTerms(j).toXDR()).digest())];
+    const tx = new TransactionBuilder(new Account(body.signer, '100'), { fee: '90000', networkPassphrase: NETWORK.passphrase })
+      .addOperation(new Contract(j.contract_id).call(body.action, ...args)).setTimeout(300).build();
+    return [200, { xdr: tx.toXDR(), network_passphrase: NETWORK.passphrase }];
+  }],
   ['GET', '/api-keys', ({ req }) => [200, { api_keys: current(req).keys.map(({ secret: _, ...k }) => k) }]],
   ['POST', '/api-keys', ({ req, body }) => {
     const m = current(req);
@@ -277,6 +325,7 @@ const testRoutes = [
     if (i.status !== before) announce(i);
     return [200, { invoice: invoiceView(i) }];
   }],
+  ['POST', '/__test/jobs/:id', ({ id, body }) => [200, { job: jobView(Object.assign(own([...jobs.values()], id, 'JOB'), body)) }]],
   // Echoes what reached the API, to prove what the web app's proxy passes on.
   ['GET', '/__test/headers', ({ req }) => [200, req.headers]],
 ];
@@ -298,7 +347,7 @@ createServer(async (req, res) => {
     let body = {};
     if (raw) try { body = JSON.parse(raw); } catch { throw new Fail(400, 'BAD_REQUEST', 'The request could not be processed.'); }
     const path = url.pathname.replace(/^\/api\/v1/, '');
-    const found = match(url.pathname.startsWith('/api/v1/') ? [...routes, ...testRoutes.slice(1)] : testRoutes, req.method, path);
+    const found = match(url.pathname.startsWith('/api/v1/') ? [...routes, ...testRoutes.slice(-1)] : testRoutes, req.method, path);
     if (!found) throw new Fail(404, 'NOT_FOUND', 'Not found.');
     const result = found.handler({ req, res, body, id: found.id, query: url.searchParams });
     if (!Array.isArray(result)) return;

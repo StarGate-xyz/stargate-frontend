@@ -6,6 +6,6 @@ const config = [
   ...next,
   ...typescript,
   { rules: { 'react/no-danger': 'error', 'no-console': ['error', { allow: ['warn', 'error'] }] } },
-  { files: ['tests/**'], rules: { 'no-console': 'off', '@typescript-eslint/no-unused-vars': ['warn', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }] } },
+  { files: ['tests/**', 'scripts/**'], rules: { 'no-console': 'off', '@typescript-eslint/no-unused-vars': ['warn', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }] } },
 ];
 export default config;

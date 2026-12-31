@@ -25,6 +25,23 @@ export type CheckoutInvoice = Pick<Invoice,
 export type Checkout = { invoice: CheckoutInvoice; network: Network };
 export type Prepared = { xdr: string; network_passphrase: string };
 
+export type JobStatus = 'waiting' | 'locked' | 'delivered' | 'disputed' | 'settled';
+export type JobOutcome = 'approved' | 'silence' | 'refunded' | 'not_delivered' | 'refereed' | 'referee_silent';
+export type Job = {
+  id: string; title: string; amount_usdc: string; freelancer: string; referee: string; contract_id: string; deliver_days: number; review_secs: number;
+  status: JobStatus; outcome: JobOutcome | null;
+  /** The money is locked, but by a client we can't work with. The job stays `waiting`. */
+  problem: 'client_blocked' | null;
+  client: string | null; locked_at: string | null; deliver_by: string | null; delivered_at: string | null; review_ends: string | null;
+  disputed_at: string | null; referee_ends: string | null; to_freelancer: string | null; freelancer_due: string; client_due: string;
+  /** When the API last read the ledger for this job. */
+  synced_at: string | null; created_at: string; job_url: string; freelancer_name: string;
+  /** The API's own answer to "may I start?" at the moment it replied. */
+  safe_to_start: boolean;
+};
+export type JobView = { job: Job; network: Network };
+export type JobAction = 'lock' | 'approve' | 'dispute' | 'reclaim' | 'deliver' | 'refund' | 'claim' | 'split' | 'withdraw';
+
 export type ApiKey = { id: string; name: string; prefix: string; last_used_at: string | null; created_at: string };
 
 export const WEBHOOK_EVENTS = ['invoice.paid', 'invoice.expired', 'invoice.cancelled'] as const;

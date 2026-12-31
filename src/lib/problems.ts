@@ -1,5 +1,5 @@
 import { ApiError } from './api';
-import type { PaymentOutcome } from './types';
+import type { JobAction, PaymentOutcome } from './types';
 import { WALLET_NAMES, WalletError, type WalletId } from './wallets';
 import { UnexpectedTransaction } from './xdr';
 
@@ -40,7 +40,7 @@ export function problemBeforeSubmit(err: unknown, wallet: WalletId, network: 'te
       case 'rejected':
         return { title: 'You closed or declined the request', body: `${NOTHING_SENT} You can try again whenever you’re ready.` };
       case 'wrong_network':
-        return { title: `Switch ${name} to ${label}`, body: `This invoice is on ${label}. Change the network in ${name}, then try again.` };
+        return { title: `Switch ${name} to ${label}`, body: `This payment is on ${label}. Change the network in ${name}, then try again.` };
       case 'popup_blocked':
         return { title: `Your browser blocked the ${name} window`, body: 'Allow pop-ups for this page, then try again.' };
       case 'failed':
@@ -63,6 +63,24 @@ export function problemFromHorizon(codes: string[]): Problem {
     return { title: 'The merchant’s account can’t receive this payment', body: body('Let the merchant know.') };
   }
   return { title: 'The network refused the payment', body: body('You can try again.') };
+}
+
+const NOT_DONE: Record<JobAction, string> = {
+  lock: 'The money was not locked, and no USDC left your wallet.', approve: 'Your approval was not recorded.', dispute: 'The referee was not asked.',
+  reclaim: 'The money was not taken back.', deliver: 'Your delivery was not recorded.', refund: 'The money was not given back.',
+  claim: 'This payout did not go through.', split: 'The money was not split.', withdraw: 'This payout did not go through.',
+};
+
+/** For a step on a job that the network definitely refused. */
+export function problemFromStep(action: JobAction, codes: string[]): Problem {
+  const has = (...wanted: string[]) => wanted.some((c) => codes.includes(c));
+  const title = 'That didn’t go through';
+  const body = (text: string) => `${NOT_DONE[action]} ${text}`;
+  if (has('tx_too_late')) return { title, body: body('Signing took too long. Try again.') };
+  if (has('tx_insufficient_balance')) return { title, body: body('Your wallet needs a little more XLM for the network fee.'), link: USDC_GUIDE };
+  if (has('tx_insufficient_fee')) return { title, body: body('The network is busy. Try again in a minute.') };
+  if (has('tx_bad_auth', 'tx_bad_auth_extra')) return { title, body: body('The signature didn’t match. Check that the right account is selected in your wallet.') };
+  return { title, body: body('The job may have moved on, or a deadline may have passed. Check what this page says now before you try again.') };
 }
 
 /** Why a payment that reached the merchant did or did not settle the invoice. */

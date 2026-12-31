@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Stargate: USDC payments straight to your wallet';
+export const alt = 'Stargate: don’t start until it’s green';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -16,10 +16,10 @@ export default function Image() {
           <span style={{ marginLeft: 20 }}>Stargate</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: 84, fontWeight: 700, lineHeight: 1.1, letterSpacing: -2 }}>
-          <span>Get paid in USDC.</span>
-          <span>Straight to your wallet.</span>
+          <span>Don’t start</span>
+          <span style={{ color: '#55dfdb' }}>until it’s green.</span>
         </div>
-        <div style={{ display: 'flex', fontSize: 32, color: '#a5abc2' }}>Open source. On Stellar testnet today.</div>
+        <div style={{ display: 'flex', fontSize: 32, color: '#a5abc2' }}>Your client locks the price first. On Stellar testnet today.</div>
       </div>
     ),
     size,
