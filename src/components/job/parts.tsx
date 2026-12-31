@@ -5,8 +5,10 @@ import { Button, Dialog, ExternalLink, Notice, Spinner } from '@/components/ui';
 import { formatUsdc } from '@/lib/amount';
 import { formatDate, shorten } from '@/lib/format';
 import type { Job, JobAction, JobView } from '@/lib/types';
-import { preloadWallets, WALLET_NAMES, type WalletId } from '@/lib/wallets';
-import type { Stepper } from './use-step';
+import { preloadWallets, WALLET_NAMES } from '@/lib/wallets';
+import type { JobWallet, Stepper } from './use-step';
+
+const NAMES: Record<JobWallet, string> = { ...WALLET_NAMES, practice: 'your practice wallet' };
 
 export const money = (usdc: string) => `$${formatUsdc(usdc)}`;
 export const isZero = (usdc: string) => !/[1-9]/.test(usdc);
@@ -70,15 +72,16 @@ export function Steps({ view, stepper, asks }: { view: JobView; stepper: Stepper
   if (step.kind === 'ready') {
     return (
       <section aria-labelledby="confirm" className="rounded-card border border-line bg-surface p-5">
-        <h2 id="confirm" className="text-xl font-bold">One more step in {WALLET_NAMES[step.wallet]}</h2>
-        <p className="mt-2 text-muted">Signing as <span className="font-mono text-sm text-ink">{shorten(step.signer)}</span>. {WALLET_NAMES[step.wallet]} opens again so you can check and sign.</p>
+        <h2 id="confirm" className="text-xl font-bold">One more step in {NAMES[step.wallet]}</h2>
+        <p className="mt-2 text-muted">Signing as <span className="font-mono text-sm text-ink">{shorten(step.signer)}</span>. {NAMES[step.wallet]} opens again so you can check and sign.</p>
         <Button className="mt-5 w-full" onClick={() => void confirm(view)}>Sign</Button>
         <Button variant="quiet" className="mt-2 w-full" onClick={() => stop()}>Cancel</Button>
       </section>
     );
   }
+  const practice = view.network.name === 'testnet';
   const working = step.kind === 'idle' ? undefined : step;
-  const pick = (wallet: WalletId) => { const { action } = asking!; setAsking(undefined); void start(view, action, wallet); };
+  const pick = (wallet: JobWallet) => { const { action } = asking!; setAsking(undefined); void start(view, action, wallet); };
   return (
     <div className="space-y-4">
       {problem && <Notice tone="bad" title={problem.title} action={problem.link && <ExternalLink href={problem.link.href} className="font-semibold">{problem.link.label}</ExternalLink>}>{problem.body}</Notice>}
@@ -87,14 +90,15 @@ export function Steps({ view, stepper, asks }: { view: JobView; stepper: Stepper
           <Button key={ask.action} variant={ask.variant} className="w-full text-lg" busy={working?.action === ask.action} disabled={Boolean(working)} onClick={() => setAsking(ask)}>{ask.label}</Button>
         ))}
       </div>
-      {working && <p role="status" className="text-sm text-muted">{working.kind === 'preparing' ? 'Getting it ready…' : `Continue in ${WALLET_NAMES[working.wallet]}…`}</p>}
+      {working && <p role="status" className="text-sm text-muted">{working.kind === 'preparing' ? 'Getting it ready…' : working.wallet === 'practice' ? 'Getting your practice wallet and its test money. This can take half a minute…' : `Continue in ${NAMES[working.wallet]}…`}</p>}
       <Dialog open={Boolean(asking)} title={asking?.title ?? ''} onClose={() => setAsking(undefined)}>
         <div className="text-muted">{asking?.body}</div>
         <div className="mt-6 space-y-3">
-          <Button className="w-full" onClick={() => pick('freighter')}>Continue with Freighter</Button>
+          {practice && <Button className="w-full" onClick={() => pick('practice')}>Try it with a practice wallet</Button>}
+          <Button variant={practice ? 'secondary' : 'primary'} className="w-full" onClick={() => pick('freighter')}>Continue with Freighter</Button>
           <Button variant="secondary" className="w-full" onClick={() => pick('albedo')}>Continue with Albedo</Button>
         </div>
-        <p className="mt-3 text-sm text-muted">Freighter is a browser extension. Albedo opens in a new window and needs no install.</p>
+        <p className="mt-3 text-sm text-muted">{practice && 'The practice wallet uses free test money and needs nothing installed. '}Freighter is a browser extension. Albedo opens in a new window and needs no install.</p>
       </Dialog>
     </div>
   );

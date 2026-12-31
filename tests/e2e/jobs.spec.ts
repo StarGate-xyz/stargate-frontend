@@ -1,4 +1,5 @@
-import { createJob, expect, expectAccessible, expectNoSidewaysScroll, onLedger, signUp, stubFreighter, stubHorizon, test } from './helpers';
+import { Keypair, Networks, TransactionBuilder, type Transaction } from '@stellar/stellar-sdk';
+import { createJob, expect, expectAccessible, expectNoSidewaysScroll, onLedger, PASSWORD, signUp, stubFreighter, stubHorizon, test } from './helpers';
 
 const DAY = 86_400_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
@@ -131,4 +132,58 @@ test('job pages are accessible and fit a phone', async ({ page }) => {
   }
   await page.goto('/job/nope');
   await expect(page.getByRole('heading', { name: 'Job not found' })).toBeVisible();
+});
+
+test('a practice wallet needs nothing installed, and is refused off testnet', async ({ page }) => {
+  await signUp(page, { address: false, name: 'Ada' });
+  const cors = { 'access-control-allow-origin': '*' };
+  const funded = new Set<string>();
+  const sent: string[] = [];
+  let hiccups = 1;
+  await page.route('https://friendbot.stellar.org/**', (route) => {
+    if (hiccups-- > 0) return route.fulfill({ status: 503, headers: cors, body: '' });
+    funded.add(new URL(route.request().url()).searchParams.get('addr')!);
+    return route.fulfill({ headers: cors, json: {} });
+  });
+  await page.route('https://horizon-testnet.stellar.org/**', (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split('/')[2] ?? '';
+    if (url.pathname.startsWith('/accounts/')) {
+      return funded.has(id)
+        ? route.fulfill({ headers: cors, json: { id, account_id: id, sequence: '1', balances: [{ asset_type: 'native', balance: '10000.0000000' }], signers: [], thresholds: {}, flags: {}, data: {}, data_attr: {}, _links: {} } })
+        : route.fulfill({ status: 404, headers: cors, json: { status: 404, title: 'Resource Missing' } });
+    }
+    if (route.request().method() === 'POST') sent.push(new URLSearchParams(route.request().postData() ?? '').get('tx')!);
+    return route.fulfill({ headers: cors, json: { hash: 'ab'.repeat(32), successful: true } });
+  });
+  await page.goto('/dashboard/jobs/new');
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Make a practice wallet' }).click();
+  await page.getByLabel('What will you deliver?').fill('Logo');
+  await page.getByLabel('Price in dollars').fill('5');
+  await page.getByRole('button', { name: 'Create link' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t start yet');
+  const id = page.url().split('/').pop()!;
+  await page.goto(`/job/${id}`);
+  await page.getByRole('button', { name: 'Lock $5.00' }).click();
+  await page.getByRole('button', { name: 'Try it with a practice wallet' }).click();
+  await expect(page.getByText('Sent. Waiting for the network…')).toBeVisible();
+
+  const [first, second, lock] = sent.map((xdr) => TransactionBuilder.fromXDR(xdr, Networks.TESTNET) as Transaction);
+  // The two sides are different wallets. Only the client's buys test USDC, and exactly the price.
+  expect(first!.operations.map((o) => o.type)).toEqual(['changeTrust']);
+  expect(second!.operations).toMatchObject([{ type: 'changeTrust' }, { type: 'pathPaymentStrictReceive', destAmount: '5.0000000' }]);
+  expect(first!.source).not.toBe(second!.source);
+  expect(lock!.source).toBe(second!.source);
+  expect(Keypair.fromPublicKey(lock!.source).verify(lock!.hash(), lock!.signatures[0]!.signature)).toBe(true);
+
+  await page.route(`**/api/v1/job/${id}`, async (route) => {
+    const r = await route.fetch();
+    const body = (await r.json()) as { network: object };
+    return route.fulfill({ response: r, json: { ...body, network: { ...body.network, name: 'public', passphrase: Networks.PUBLIC } } });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Lock $5.00' }).click();
+  await expect(page.getByRole('button', { name: 'Continue with Freighter' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /practice/ })).toHaveCount(0);
 });

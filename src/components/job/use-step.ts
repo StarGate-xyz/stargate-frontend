@@ -6,13 +6,16 @@ import { submitTransaction } from '@/lib/horizon';
 import { checkStep, type PreparedStep } from '@/lib/lock';
 import { problemBeforeSubmit, problemFromHorizon, type Problem } from '@/lib/problems';
 import type { Job, JobAction, JobView, Prepared } from '@/lib/types';
+import { toStroops } from '@/lib/amount';
+import { openPractice, signPractice, type PracticeRole } from '@/lib/practice';
 import { connect, sign, WalletError, type WalletId } from '@/lib/wallets';
 import { sameTransaction, transactionHash, UnexpectedTransaction } from '@/lib/xdr';
 
-type Unsigned = { action: JobAction; wallet: WalletId; signer: string; xdr: string; prepared: PreparedStep };
+export type JobWallet = WalletId | 'practice';
+type Unsigned = { action: JobAction; wallet: JobWallet; signer: string; xdr: string; prepared: PreparedStep };
 export type Step =
   | { kind: 'idle' }
-  | { kind: 'connecting' | 'preparing' | 'signing'; action: JobAction; wallet: WalletId }
+  | { kind: 'connecting' | 'preparing' | 'signing'; action: JobAction; wallet: JobWallet }
   /** Albedo only: its second window has to open from a fresh click. */
   | ({ kind: 'ready' } & Unsigned)
   /** Handed to the network. Over once the job itself has changed. */
@@ -24,8 +27,9 @@ const USDC_CODES = ['PAYER_ACCOUNT_NOT_FOUND', 'PAYER_NO_USDC_TRUSTLINE', 'PAYER
 
 const mark = (j: Job) => [j.status, j.freelancer_due, j.client_due].join(' ');
 
-function problemOf(err: unknown, wallet: WalletId, network: 'testnet' | 'public'): Problem {
-  if (err instanceof WalletError) return problemBeforeSubmit(err, wallet, network);
+function problemOf(err: unknown, wallet: JobWallet, network: 'testnet' | 'public'): Problem {
+  if (wallet === 'practice' && err instanceof WalletError) return { title: 'The practice wallet didn’t work', body: `${err.message} Nothing was sent. Try again in a moment.` };
+  if (err instanceof WalletError && wallet !== 'practice') return problemBeforeSubmit(err, wallet, network);
   if (err instanceof UnexpectedTransaction) return { title: 'We stopped this step', body: 'The transaction did not match this job, so it was not used. Nothing was sent. Tell the other side before you try again.' };
   if (err instanceof ApiError) {
     return { title: 'That didn’t work', body: `${err.message} Nothing was sent.`, link: USDC_CODES.includes(err.code) ? { label: 'How to get testnet USDC', href: '/docs#testnet-usdc' } : undefined };
@@ -37,7 +41,7 @@ function problemOf(err: unknown, wallet: WalletId, network: 'testnet' | 'public'
  * One signed step on a job. The contract accepts each step once, so trying again after a
  * lost connection can never pay twice.
  */
-export function useStep(view: JobView | undefined) {
+export function useStep(view: JobView | undefined, role: PracticeRole) {
   const [state, setState] = useState<Step>({ kind: 'idle' });
   const [problem, setProblem] = useState<Problem>();
   const busy = useRef(false);
@@ -66,7 +70,7 @@ export function useStep(view: JobView | undefined) {
     let signed: string;
     let hash: string;
     try {
-      signed = await sign(wallet, { xdr, payer: signer, passphrase: network.passphrase, network: network.name });
+      signed = wallet === 'practice' ? await signPractice(role, xdr, network.passphrase) : await sign(wallet, { xdr, payer: signer, passphrase: network.passphrase, network: network.name });
       if (!sameTransaction(signed, prepared)) throw new UnexpectedTransaction('The wallet returned a different transaction.');
       hash = await transactionHash(prepared, network.passphrase);
     } catch (err) {
@@ -77,13 +81,15 @@ export function useStep(view: JobView | undefined) {
     if (result.kind === 'failed') stop(problemFromHorizon(result.codes));
   };
 
-  const start = (view: JobView, action: JobAction, wallet: WalletId) => exclusively(async () => {
+  const start = (view: JobView, action: JobAction, wallet: JobWallet) => exclusively(async () => {
     const { job, network } = view;
     setProblem(undefined);
     let unsigned: Unsigned;
     try {
       setState({ kind: 'connecting', action, wallet });
-      const signer = await connect(wallet, network.passphrase);
+      const signer = wallet === 'practice'
+        ? await openPractice(role, network.passphrase, action === 'lock' ? toStroops(job.amount_usdc) : 0n)
+        : await connect(wallet, network.passphrase);
       setState({ kind: 'preparing', action, wallet });
       const { xdr, network_passphrase } = await api<Prepared>(`/job/${encodeURIComponent(job.id)}/prepare`, { method: 'POST', body: { action, signer } });
       if (network_passphrase !== network.passphrase) throw new UnexpectedTransaction('The network changed.');

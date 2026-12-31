@@ -28,7 +28,7 @@ export default function FreelancerJobPage() {
 
 function Ready({ view, offline, onBusy }: { view: JobView; offline: boolean; onBusy: (busy: boolean) => void }) {
   const { job } = view;
-  const stepper = useStep(view);
+  const stepper = useStep(view, 'freelancer');
   const now = useNow();
   const sent = stepper.step.kind === 'sent';
   const [wasSent, setWasSent] = useState(sent);

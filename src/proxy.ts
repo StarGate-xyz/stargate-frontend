@@ -15,7 +15,8 @@ function contentSecurityPolicy(nonce: string): string {
     "img-src 'self' data:",
     "font-src 'self'",
     "manifest-src 'self'",
-    `connect-src 'self' ${HORIZON}${isDev ? ' ws:' : ''}`,
+    // The faucet behind practice wallets. It only exists for testnet.
+    `connect-src 'self' https://friendbot.stellar.org ${HORIZON}${isDev ? ' ws:' : ''}`,
     "form-action 'self'",
     "base-uri 'none'",
     "object-src 'none'",

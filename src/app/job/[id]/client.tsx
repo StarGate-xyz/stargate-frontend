@@ -33,7 +33,7 @@ export function ClientJob({ id }: { id: string }) {
 
 function Ready({ view, offline, onBusy }: { view: JobView; offline: boolean; onBusy: (busy: boolean) => void }) {
   const { job } = view;
-  const stepper = useStep(view);
+  const stepper = useStep(view, 'client');
   const now = useNow();
   const sent = stepper.step.kind === 'sent';
   // Set while rendering, as React recommends for state that follows other state.

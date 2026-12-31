@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { Button, ButtonLink, Notice, SelectField, TextField } from '@/components/ui';
 import { amountProblem } from '@/lib/amount';
 import { api } from '@/lib/api';
-import type { Job } from '@/lib/types';
+import { openPractice } from '@/lib/practice';
+import type { Job, Merchant } from '@/lib/types';
+import { WalletError } from '@/lib/wallets';
 import { useAction } from '@/lib/use-api';
 import { useMerchant } from '../../shell';
 
@@ -18,7 +20,7 @@ export default function NewJobPage() {
     <div className="max-w-xl">
       <h1 className="mb-6 text-3xl font-bold tracking-tight">New job</h1>
       {!merchant.stellar_address ? (
-        <Notice tone="warn" title="Set your payout address first" action={<ButtonLink href="/dashboard/settings">Set payout address</ButtonLink>}>It is fixed when you create a job, so your client can see where the money will go.</Notice>
+        <FirstAddress />
       ) : (
         <form noValidate className="space-y-5" onSubmit={(e) => {
           e.preventDefault();
@@ -41,6 +43,37 @@ export default function NewJobPage() {
           <Button type="submit" busy={busy} className="max-sm:w-full">Create link</Button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Where the money goes has to be known before the first job. */
+function FirstAddress() {
+  const { setMerchant } = useMerchant();
+  const { busy, error, run } = useAction();
+  const [failed, setFailed] = useState<string>();
+  return (
+    <div className="space-y-5">
+      <form className="space-y-4 rounded-card border border-line bg-surface p-5" onSubmit={(e) => {
+        e.preventDefault();
+        const password = new FormData(e.currentTarget).get('password');
+        setFailed(undefined);
+        void run(async () => {
+          let address: string;
+          try { address = await openPractice('freelancer', 'Test SDF Network ; September 2015'); } catch (err) {
+            return setFailed(err instanceof WalletError ? err.message : 'That didn’t work. Try again.');
+          }
+          const { merchant } = await api<{ merchant: Merchant }>('/merchants/me/address', { method: 'PUT', body: { stellar_address: address, password } });
+          setMerchant(merchant);
+        });
+      }}>
+        <h2 className="text-xl font-bold">Just trying it? Use a practice wallet</h2>
+        <p className="text-muted">We make one in this browser, on Stellar’s test network. The money in it is free and has no value.</p>
+        <TextField label="Your password" name="password" type="password" autoComplete="current-password" required maxLength={200} hint="We ask again because this decides where your money goes." />
+        {(failed ?? error) && <Notice tone="bad">{failed ?? error}</Notice>}
+        <Button type="submit" busy={busy} className="max-sm:w-full">Make a practice wallet</Button>
+      </form>
+      <Notice title="Have a wallet already?" action={<ButtonLink variant="secondary" href="/dashboard/settings">Set payout address</ButtonLink>}>Use your own Stellar address. It is fixed when you create a job, so your client can see where the money will go.</Notice>
     </div>
   );
 }
