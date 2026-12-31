@@ -32,12 +32,12 @@ export function Light({ tone, title, children }: { tone: keyof typeof LIGHTS; ti
   );
 }
 
-export function Terms({ job, network }: JobView) {
+export function Terms({ job, network, role }: JobView & { role: PracticeRole }) {
   const rows: [string, ReactNode][] = [
     ['Job', job.title],
     ['Price', `${money(job.amount_usdc)}, paid in USDC`],
     ['Freelancer', job.freelancer_name],
-    ['Paid to', <><ExternalLink href={explorerAccount(job.freelancer, network.name)} className="break-all font-mono text-sm">{job.freelancer}</ExternalLink><span className="mt-1 block text-sm text-muted">We don’t check names. If you’re not sure who sent this link, compare this address with {job.freelancer_name}.</span></>],
+    ['Paid to', <><ExternalLink href={explorerAccount(job.freelancer, network.name)} className="break-all font-mono text-sm">{job.freelancer}</ExternalLink>{role === 'client' && <span className="mt-1 block text-sm text-muted">We don’t check names. If you’re not sure who sent this link, ask {job.freelancer_name} to confirm this address.</span>}</>],
     ['Time to deliver', job.deliver_by ? `Until ${formatDate(job.deliver_by)}` : `${job.deliver_days} ${job.deliver_days === 1 ? 'day' : 'days'} from when the money is locked`],
     ['Time to check the work', `${Math.round(job.review_secs / 86_400)} days after delivery`],
     ['If you disagree', <>A referee decides who gets what within 30 days. If they don’t, it is split in half. <span className="break-all font-mono text-sm">{shorten(job.referee)}</span></>],

@@ -18,7 +18,7 @@ export default function FreelancerJobPage() {
   const { data, missing, error, offline, now, reload } = useJob(id, urgent);
   return (
     <div className="max-w-2xl space-y-5">
-      <Link href="/dashboard/jobs" className="text-link underline underline-offset-4">All jobs</Link>
+      <Link href="/dashboard/jobs" className="inline-block text-link underline underline-offset-4">All jobs</Link>
       {data ? <Ready view={data} offline={offline} now={now} onBusy={setUrgent} />
         : missing ? <h1 className="text-3xl font-bold tracking-tight">Job not found</h1>
         : error ? <LoadError message={error} onRetry={reload} /> : <Loading label="Loading job" />}
@@ -56,7 +56,7 @@ function Ready({ view, offline, now, onBusy }: { view: JobView; offline: boolean
         ...overdue(job, now),
         ...(job.problem || ['locked', 'delivered', 'disputed'].includes(job.status) ? [{ action: 'refund' as const, label: 'Give the money back', variant: 'quiet' as const, title: `Give ${price} back?`, body: 'All of it returns to your client and the job ends. This can’t be undone.' }] : []),
       ]} />
-      <Terms {...view} />
+      <Terms {...view} role="freelancer" />
     </>
   );
 }

@@ -67,7 +67,7 @@ function Ready({ view, offline, now, onBusy }: { view: JobView; offline: boolean
         ...(['locked', 'delivered', 'disputed'].includes(job.status) ? [{ ...approve, variant: job.status === 'delivered' ? 'primary' as const : 'secondary' as const }] : []),
         ...(job.status === 'delivered' && !past(job.review_ends, now) ? [{ action: 'dispute' as const, label: 'Something is wrong', variant: 'secondary' as const, title: 'Ask the referee?', body: `Talk to ${name} first if you can. This stops the payment and asks the referee to decide who gets what within 30 days.` }] : []),
       ]} />
-      <Terms {...view} />
+      <Terms {...view} role="client" />
     </div>
   );
 }

@@ -23,15 +23,17 @@ const open = async (name) => {
   return page;
 };
 const title = (page, text) => page.getByRole('heading', { level: 1, name: text }).waitFor({ timeout: SLOW });
+/** An error on the page. Next.js keeps an empty alert of its own, which isn't one. */
+const trouble = (page) => page.getByRole('alert').filter({ hasText: /\S/ }).first();
 /** One signed step, repeated if the test network was too slow to answer. */
 async function step(page, button, done) {
   for (let i = 0; i < 4; i++) {
     await page.getByRole('button', { name: button }).click();
     await pause(1200);
     await page.getByRole('button', { name: 'Try it with a practice wallet' }).click();
-    const failed = page.getByRole('alert').first().waitFor({ timeout: SLOW }).then(() => true, () => false);
+    const failed = trouble(page).waitFor({ timeout: SLOW }).then(() => true, () => false);
     if (await Promise.race([title(page, done).then(() => false), failed]) === false) return;
-    say(`again: ${await page.getByRole('alert').first().innerText()}`);
+    say(`again: ${await trouble(page).innerText()}`);
   }
   throw new Error(`"${button}" never worked`);
 }
@@ -50,10 +52,10 @@ await ada.getByRole('button', { name: 'Continue' }).click();
 for (let i = 0; ; i++) {
   await ada.getByLabel('Your password').fill(password);
   await ada.getByRole('button', { name: 'Make a practice wallet' }).click();
-  const next = await Promise.race([ada.getByLabel('What will you deliver?').waitFor({ timeout: SLOW }).then(() => 'ok'), ada.getByRole('alert').first().waitFor({ timeout: SLOW }).then(() => 'again', () => 'again')]);
+  const next = await Promise.race([ada.getByLabel('What will you deliver?').waitFor({ timeout: SLOW }).then(() => 'ok'), trouble(ada).waitFor({ timeout: SLOW }).then(() => 'again', () => 'again')]);
   if (next === 'ok') break;
   if (i === 3) throw new Error('No practice wallet');
-  say(`again: ${await ada.getByRole('alert').first().innerText()}`);
+  say(`again: ${await trouble(ada).innerText()}`);
 }
 say('freelancer has a practice wallet');
 await ada.getByLabel('What will you deliver?').fill('Logo and brand guide');
