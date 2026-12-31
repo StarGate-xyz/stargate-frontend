@@ -52,7 +52,7 @@ test('a new merchant gets from sign-up to a shareable invoice', async ({ page, c
   await expect(page.getByRole('heading', { name: '1,000.50 USDC' })).toBeVisible();
   await page.getByRole('button', { name: 'Copy link' }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/^http:\/\/localhost:3100\/pay\/[0-9a-f-]{36}$/);
+  expect(link).toMatch(/^http:\/\/localhost:\d+\/pay\/[0-9a-f-]{36}$/);
 
   await page.goto(link);
   await expect(page.getByText('Payment to Corner Coffee')).toBeVisible();
@@ -109,8 +109,8 @@ test('login keeps your place, and refuses to send you elsewhere', async ({ page,
   await expect(page).toHaveURL('/dashboard');
 });
 
-test('an expired session goes to login', async ({ page, context }) => {
-  await context.addCookies([{ name: 'sg_session', value: 'stale', url: 'http://localhost:3100' }]);
+test('an expired session goes to login', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'sg_session', value: 'stale', url: baseURL! }]);
   await page.goto('/dashboard/settings');
   await expect(page).toHaveURL('/login?next=%2Fdashboard%2Fsettings');
 });

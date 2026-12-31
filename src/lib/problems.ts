@@ -40,7 +40,7 @@ export function problemBeforeSubmit(err: unknown, wallet: WalletId, network: 'te
       case 'rejected':
         return { title: 'You closed or declined the request', body: `${NOTHING_SENT} You can try again whenever you’re ready.` };
       case 'wrong_network':
-        return { title: `Switch ${name} to ${label}`, body: `This invoice is on ${label}. Change the network in ${name}, then try again.` };
+        return { title: `Switch ${name} to ${label}`, body: `This payment is on ${label}. Change the network in ${name}, then try again.` };
       case 'popup_blocked':
         return { title: `Your browser blocked the ${name} window`, body: 'Allow pop-ups for this page, then try again.' };
       case 'failed':

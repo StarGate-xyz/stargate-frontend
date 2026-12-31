@@ -118,3 +118,13 @@ export async function expectAccessible(page: Page) {
 export async function expectNoSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), page.url()).toBeLessThanOrEqual(0);
 }
+
+export type CreatedJob = { id: string; job_url: string; freelancer: string };
+export async function createJob(page: Page, data: Record<string, unknown> = {}): Promise<CreatedJob> {
+  const r = await page.request.post('/api/v1/jobs', { data: { title: 'Logo and brand guide', amount_usdc: '800', deliver_in_days: 14, ...data } });
+  expect(r.status()).toBe(201);
+  return ((await r.json()) as { job: CreatedJob }).job;
+}
+/** Plays the contract: changes a job behind the app's back. */
+export const onLedger = async (request: APIRequestContext, id: string, change: Record<string, unknown>) =>
+  expect((await request.post(`${process.env.MOCK_URL ?? 'http://localhost:3101'}/__test/jobs/${id}`, { data: change })).status()).toBe(200);

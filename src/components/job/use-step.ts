@@ -1,0 +1,100 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError } from '@/lib/api';
+import { submitTransaction } from '@/lib/horizon';
+import { checkStep, type PreparedStep } from '@/lib/lock';
+import { problemBeforeSubmit, problemFromHorizon, type Problem } from '@/lib/problems';
+import type { Job, JobAction, JobView, Prepared } from '@/lib/types';
+import { connect, sign, WalletError, type WalletId } from '@/lib/wallets';
+import { sameTransaction, transactionHash, UnexpectedTransaction } from '@/lib/xdr';
+
+type Unsigned = { action: JobAction; wallet: WalletId; signer: string; xdr: string; prepared: PreparedStep };
+export type Step =
+  | { kind: 'idle' }
+  | { kind: 'connecting' | 'preparing' | 'signing'; action: JobAction; wallet: WalletId }
+  /** Albedo only: its second window has to open from a fresh click. */
+  | ({ kind: 'ready' } & Unsigned)
+  /** Handed to the network. Over once the job itself has changed. */
+  | { kind: 'sent'; action: JobAction; from: string };
+
+/** How long to wait for the job to change before offering another try. */
+const GIVE_UP_MS = 60_000;
+const USDC_CODES = ['PAYER_ACCOUNT_NOT_FOUND', 'PAYER_NO_USDC_TRUSTLINE', 'PAYER_INSUFFICIENT_USDC'];
+
+const mark = (j: Job) => [j.status, j.freelancer_due, j.client_due].join(' ');
+
+function problemOf(err: unknown, wallet: WalletId, network: 'testnet' | 'public'): Problem {
+  if (err instanceof WalletError) return problemBeforeSubmit(err, wallet, network);
+  if (err instanceof UnexpectedTransaction) return { title: 'We stopped this step', body: 'The transaction did not match this job, so it was not used. Nothing was sent. Tell the other side before you try again.' };
+  if (err instanceof ApiError) {
+    return { title: 'That didn’t work', body: `${err.message} Nothing was sent.`, link: USDC_CODES.includes(err.code) ? { label: 'How to get testnet USDC', href: '/docs#testnet-usdc' } : undefined };
+  }
+  return { title: 'That didn’t work', body: 'Nothing was sent. Try again in a moment.' };
+}
+
+/**
+ * One signed step on a job. The contract accepts each step once, so trying again after a
+ * lost connection can never pay twice.
+ */
+export function useStep(view: JobView | undefined) {
+  const [state, setState] = useState<Step>({ kind: 'idle' });
+  const [problem, setProblem] = useState<Problem>();
+  const busy = useRef(false);
+
+  // Finished as soon as the job says so.
+  const step: Step = state.kind === 'sent' && view && mark(view.job) !== state.from ? { kind: 'idle' } : state;
+  const sent = step.kind === 'sent';
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(() => {
+      setProblem({ title: 'We couldn’t confirm that yet', body: 'The network may be slow. You can wait, or try again: this can only happen once, so you can’t pay twice.' });
+      setState({ kind: 'idle' });
+    }, GIVE_UP_MS);
+    return () => clearTimeout(timer);
+  }, [sent]);
+
+  const stop = (reason?: Problem) => { setProblem(reason); setState({ kind: 'idle' }); };
+  const exclusively = async (action: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await action(); } finally { busy.current = false; }
+  };
+
+  const signAndSend = async ({ job, network }: JobView, { action, wallet, signer, xdr, prepared }: Unsigned) => {
+    setState({ kind: 'signing', action, wallet });
+    let signed: string;
+    let hash: string;
+    try {
+      signed = await sign(wallet, { xdr, payer: signer, passphrase: network.passphrase, network: network.name });
+      if (!sameTransaction(signed, prepared)) throw new UnexpectedTransaction('The wallet returned a different transaction.');
+      hash = await transactionHash(prepared, network.passphrase);
+    } catch (err) {
+      return stop(problemOf(err, wallet, network.name));
+    }
+    setState({ kind: 'sent', action, from: mark(job) });
+    const result = await submitTransaction(network.horizon_url, signed, hash);
+    if (result.kind === 'failed') stop(problemFromHorizon(result.codes));
+  };
+
+  const start = (view: JobView, action: JobAction, wallet: WalletId) => exclusively(async () => {
+    const { job, network } = view;
+    setProblem(undefined);
+    let unsigned: Unsigned;
+    try {
+      setState({ kind: 'connecting', action, wallet });
+      const signer = await connect(wallet, network.passphrase);
+      setState({ kind: 'preparing', action, wallet });
+      const { xdr, network_passphrase } = await api<Prepared>(`/job/${encodeURIComponent(job.id)}/prepare`, { method: 'POST', body: { action, signer } });
+      if (network_passphrase !== network.passphrase) throw new UnexpectedTransaction('The network changed.');
+      unsigned = { action, wallet, signer, xdr, prepared: await checkStep(xdr, action, signer, job) };
+    } catch (err) {
+      return stop(problemOf(err, wallet, network.name));
+    }
+    if (wallet === 'albedo') return setState({ kind: 'ready', ...unsigned });
+    await signAndSend(view, unsigned);
+  });
+  const confirm = (view: JobView) => exclusively(async () => { if (step.kind === 'ready') await signAndSend(view, step); });
+  return { step, problem, start, confirm, stop };
+}
+export type Stepper = ReturnType<typeof useStep>;

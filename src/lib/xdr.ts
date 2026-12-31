@@ -50,7 +50,7 @@ function strkey(version: number, payload: Uint8Array): string {
   return bits ? out + BASE32[(buffer << (5 - bits)) & 31] : out;
 }
 
-class Reader {
+export class Reader {
   private at = 0;
   private readonly view: DataView;
   constructor(readonly bytes: Uint8Array<ArrayBuffer>) { this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); }
@@ -76,7 +76,7 @@ class Reader {
   }
 }
 
-function fromBase64(value: string): Uint8Array<ArrayBuffer> {
+export function fromBase64(value: string): Uint8Array<ArrayBuffer> {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -121,7 +121,7 @@ export function checkPrepared(xdr: string, payer: string, { invoice, network }: 
 }
 
 /** True when a signed envelope still carries the transaction we asked the wallet to sign. */
-export function sameTransaction(signedXdr: string, { body }: PreparedPayment): boolean {
+export function sameTransaction(signedXdr: string, { body }: Pick<PreparedPayment, 'body'>): boolean {
   try {
     const signed = fromBase64(signedXdr).subarray(4);
     return signed.length > body.length && body.every((byte, i) => signed[i] === byte);
@@ -131,7 +131,7 @@ export function sameTransaction(signedXdr: string, { body }: PreparedPayment): b
 }
 
 /** The network's transaction hash: SHA-256 over the network id, the envelope type and the body. */
-export async function transactionHash({ body }: PreparedPayment, passphrase: string): Promise<string> {
+export async function transactionHash({ body }: Pick<PreparedPayment, 'body'>, passphrase: string): Promise<string> {
   const networkId = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passphrase)));
   const payload = new Uint8Array(36 + body.length);
   payload.set(networkId);
