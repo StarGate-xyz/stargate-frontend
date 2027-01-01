@@ -19,7 +19,7 @@ export function useMerchant() {
 
 const LINKS = [
   { href: '/dashboard', label: 'Overview' },
-  { href: '/dashboard/jobs', label: 'Jobs' },
+  { href: '/dashboard/courses', label: 'Courses' },
   { href: '/dashboard/invoices', label: 'Invoices' },
   { href: '/dashboard/developers', label: 'Developers' },
   { href: '/dashboard/settings', label: 'Settings' },

@@ -26,7 +26,7 @@ export function RegisterForm() {
           setRecoveryCode(recovery_code);
         });
       }}>
-        <TextField label="Business name" name="name" autoComplete="organization" required maxLength={100} pattern=".*\S.*" title="Enter a name" hint="Payers see this on the checkout page." />
+        <TextField label="Your name or tutoring school" name="name" autoComplete="organization" required maxLength={100} pattern=".*\S.*" title="Enter a name" hint="Students see this when they pay." />
         <TextField label="Email" name="email" type="email" autoComplete="email" required maxLength={254} />
         <TextField label="Password" name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} hint="At least 10 characters." />
         {error && <Notice tone="bad">{error}</Notice>}

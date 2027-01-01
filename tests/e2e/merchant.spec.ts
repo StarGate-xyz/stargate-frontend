@@ -3,8 +3,8 @@ import { createInvoice, expect, ISSUER, ledger, PASSWORD, signUp, test } from '.
 
 test('a new merchant gets from sign-up to a shareable invoice', async ({ page, context }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Create your first job' }).first().click();
-  await page.getByLabel('Business name').fill('Corner Coffee');
+  await page.getByRole('link', { name: 'Create your first course' }).first().click();
+  await page.getByLabel('Your name or tutoring school').fill('Corner Coffee');
   await page.getByLabel('Email').fill(`e2e${Date.now()}@example.com`);
   await page.getByLabel('Password').fill('short');
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -22,7 +22,7 @@ test('a new merchant gets from sign-up to a shareable invoice', async ({ page, c
   await page.getByRole('button', { name: 'Continue' }).click();
 
   // The session is not readable from scripts.
-  await expect(page).toHaveURL('/dashboard/jobs/new');
+  await expect(page).toHaveURL('/dashboard/courses/new');
   expect(await page.evaluate(() => document.cookie + JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('sg_session');
   expect((await context.cookies()).find((c) => c.name === 'sg_session')?.httpOnly).toBe(true);
 
@@ -39,6 +39,8 @@ test('a new merchant gets from sign-up to a shareable invoice', async ({ page, c
   await expect(page).toHaveURL('/dashboard/settings');
   await page.locator('[name=password]').first().fill(PASSWORD);
   await page.getByRole('button', { name: 'Save address' }).click();
+  await expect(page.getByRole('link', { name: 'Create your first course' })).toBeVisible();
+  await page.goto('/dashboard/invoices');
   await page.getByRole('link', { name: 'Create your first invoice' }).click();
 
   // The form explains bad amounts without calling the API.

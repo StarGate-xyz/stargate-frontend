@@ -29,7 +29,7 @@ const USDC_CODES = ['PAYER_ACCOUNT_NOT_FOUND', 'PAYER_NO_USDC_TRUSTLINE', 'PAYER
 function problemOf(err: unknown, wallet: JobWallet, network: 'testnet' | 'public'): Problem {
   if (wallet === 'practice' && err instanceof WalletError) return { title: 'The practice wallet didn’t work', body: `${err.message} Nothing was sent. Try again in a moment.` };
   if (err instanceof WalletError && wallet !== 'practice') return problemBeforeSubmit(err, wallet, network);
-  if (err instanceof UnexpectedTransaction) return { title: 'We stopped this step', body: 'The transaction did not match this job, so it was not used. Nothing was sent. Tell the other side before you try again.' };
+  if (err instanceof UnexpectedTransaction) return { title: 'We stopped this step', body: 'The transaction did not match this course, so it was not used. Nothing was sent. Tell the other side before you try again.' };
   if (err instanceof ApiError) {
     return { title: 'That didn’t work', body: `${err.message} Nothing was sent.`, link: USDC_CODES.includes(err.code) ? { label: 'How to get testnet USDC', href: '/docs#testnet-usdc' } : undefined };
   }

@@ -11,14 +11,14 @@ import { WalletError } from '@/lib/wallets';
 import { useAction } from '@/lib/use-api';
 import { useMerchant } from '../../shell';
 
-export default function NewJobPage() {
+export default function NewCoursePage() {
   const router = useRouter();
   const { merchant } = useMerchant();
   const { busy, error, run } = useAction();
   const [problems, setProblems] = useState<{ title?: string; amount?: string }>({});
   return (
     <div className="max-w-xl">
-      <h1 className="mb-6 text-3xl font-bold tracking-tight">New job</h1>
+      <h1 className="mb-6 text-3xl font-bold tracking-tight">New course</h1>
       {!merchant.stellar_address ? (
         <FirstAddress />
       ) : (
@@ -26,18 +26,18 @@ export default function NewJobPage() {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
           const text = (name: string) => String(form.get(name) ?? '').trim();
-          const found = { title: text('title') ? undefined : 'Say what you will deliver.', amount: amountProblem(text('amount')) };
+          const found = { title: text('title') ? undefined : 'Say what you will teach.', amount: amountProblem(text('amount')) };
           setProblems(found);
           if (found.title || found.amount) return e.currentTarget.querySelector<HTMLInputElement>(found.title ? '[name=title]' : '[name=amount]')?.focus();
           void run(async () => {
             const { job } = await api<{ job: Job }>('/jobs', { method: 'POST', body: { title: text('title'), amount_usdc: text('amount'), deliver_in_days: Number(text('days')) } });
-            router.push(`/dashboard/jobs/${job.id}`);
+            router.push(`/dashboard/courses/${job.id}`);
           });
         }}>
-          <TextField label="What will you deliver?" name="title" maxLength={120} placeholder="Logo and brand guide" required error={problems.title} onChange={() => setProblems((p) => ({ ...p, title: undefined }))} />
-          <TextField label="Price in dollars" name="amount" inputMode="decimal" autoComplete="off" placeholder="800" required hint="Paid in USDC. Your client locks all of it before you start." error={problems.amount} onChange={() => setProblems((p) => ({ ...p, amount: undefined }))} />
-          <SelectField label="How long do you need?" name="days" defaultValue="14" hint="Counted from when the money is locked. After that, your client can take it back.">
-            {[3, 7, 14, 30, 60].map((d) => <option key={d} value={d}>{d} days</option>)}
+          <TextField label="What will you teach?" name="title" maxLength={120} placeholder="IGCSE maths, 8 lessons" required error={problems.title} onChange={() => setProblems((p) => ({ ...p, title: undefined }))} />
+          <TextField label="Price in dollars" name="amount" inputMode="decimal" autoComplete="off" placeholder="200" required hint="Paid in USDC. Your student locks all of it before you teach. For a long course, create one link per month." error={problems.amount} onChange={() => setProblems((p) => ({ ...p, amount: undefined }))} />
+          <SelectField label="When will the last lesson be done?" name="days" defaultValue="30" hint="Counted from when the money is locked. After that, your student can take it back.">
+            {[7, 14, 30, 45, 60].map((d) => <option key={d} value={d}>Within {d} days</option>)}
           </SelectField>
           {error && <Notice tone="bad">{error}</Notice>}
           <Button type="submit" busy={busy} className="max-sm:w-full">Create link</Button>
@@ -47,7 +47,7 @@ export default function NewJobPage() {
   );
 }
 
-/** Where the money goes has to be known before the first job. */
+/** Where the money goes has to be known before the first course. */
 function FirstAddress() {
   const { setMerchant } = useMerchant();
   const { busy, error, run } = useAction();
@@ -73,7 +73,7 @@ function FirstAddress() {
         {(failed ?? error) && <Notice tone="bad">{failed ?? error}</Notice>}
         <Button type="submit" busy={busy} className="max-sm:w-full">Make a practice wallet</Button>
       </form>
-      <Notice title="Have a wallet already?" action={<ButtonLink variant="secondary" href="/dashboard/settings">Set payout address</ButtonLink>}>Use your own Stellar address. It is fixed when you create a job, so your client can see where the money will go.</Notice>
+      <Notice title="Have a wallet already?" action={<ButtonLink variant="secondary" href="/dashboard/settings">Set payout address</ButtonLink>}>Use your own Stellar address. It is fixed when you create a course, so your student can see where the money will go.</Notice>
     </div>
   );
 }

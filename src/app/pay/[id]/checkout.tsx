@@ -32,7 +32,7 @@ export function CheckoutPage({ id }: { id: string }) {
         {state.kind === 'missing' && (
           <>
             <h1 className="text-3xl font-bold tracking-tight">Invoice not found</h1>
-            <p className="mt-3 text-muted">This payment link doesn’t match any invoice. Check that you copied all of it, or ask the merchant for a new one.</p>
+            <p className="mt-3 text-muted">This payment link doesn’t match any invoice. Check that you copied all of it, or ask the tutor for a new one.</p>
           </>
         )}
         {state.kind === 'error' && <><h1 className="mb-4 text-3xl font-bold tracking-tight">Pay invoice</h1>
@@ -47,7 +47,7 @@ export function CheckoutPage({ id }: { id: string }) {
         {state.kind === 'ready' && <Ready checkout={state.checkout} payment={payment} offline={offline} clockOffset={clockOffset} />}
       </main>
       <footer className="no-print py-4 text-sm text-muted">
-        You pay the merchant directly from your own wallet. Stargate never holds your money. <Link href="/terms" className="underline underline-offset-4">Terms</Link>
+        You pay the tutor directly from your own wallet. Stargate never holds your money. <Link href="/terms" className="underline underline-offset-4">Terms</Link>
       </footer>
     </div>
   );
@@ -114,7 +114,7 @@ function Progress({ step, invoice: { status, cancelling }, network, closing }: {
     if (status !== 'pending') {
       return state === 'accepted' ? (
         <Notice tone="warn" title={`The invoice was ${status} before your payment settled it`} action={link}>
-          Your payment is on the ledger and the money went to the merchant. Don’t pay again. Contact the merchant and show them this transaction.
+          Your payment is on the ledger and the money went to the tutor. Don’t pay again. Contact the tutor and show them this transaction.
         </Notice>
       ) : (
         <Notice tone="warn" title={`This invoice is ${status}, and we’re still checking your payment`} action={link}>
@@ -125,7 +125,7 @@ function Progress({ step, invoice: { status, cancelling }, network, closing }: {
     return state === 'accepted' ? (
       <Notice title={<Busy>Payment sent. Waiting for confirmation…</Busy>} action={link}>
         The network has your payment. Confirmation usually takes a few seconds. You don’t need to do anything else.
-        {cancelling && ' The merchant asked to cancel this invoice. If your payment arrived in time, it still counts.'}
+        {cancelling && ' The tutor asked to cancel this invoice. If your payment arrived in time, it still counts.'}
       </Notice>
     ) : (
       <Notice tone="warn" title={<Busy>Your payment may have gone through. Don’t pay again.</Busy>} action={link}>
@@ -133,10 +133,10 @@ function Progress({ step, invoice: { status, cancelling }, network, closing }: {
       </Notice>
     );
   }
-  if (status === 'expired') return <Notice title="This invoice has expired">It can no longer be paid. Ask the merchant for a new one. If you already sent a payment, contact them and don’t pay again.</Notice>;
-  if (status === 'cancelled') return <Notice title="This invoice was cancelled">The merchant cancelled it, so it can no longer be paid. If you already sent a payment, contact them.</Notice>;
-  if (cancelling) return <Notice title={<Busy>The merchant is cancelling this invoice</Busy>}>Please don’t pay it. If you already sent a payment, keep this page open: it shows whether the payment counted.</Notice>;
-  if (closing) return <Notice title={<Busy>Time is up</Busy>}>We’re checking for a payment that arrived at the last moment. If you haven’t paid, ask the merchant for a new invoice.</Notice>;
+  if (status === 'expired') return <Notice title="This invoice has expired">It can no longer be paid. Ask the tutor for a new one. If you already sent a payment, contact them and don’t pay again.</Notice>;
+  if (status === 'cancelled') return <Notice title="This invoice was cancelled">The tutor cancelled it, so it can no longer be paid. If you already sent a payment, contact them.</Notice>;
+  if (cancelling) return <Notice title={<Busy>The tutor is cancelling this invoice</Busy>}>Please don’t pay it. If you already sent a payment, keep this page open: it shows whether the payment counted.</Notice>;
+  if (closing) return <Notice title={<Busy>Time is up</Busy>}>We’re checking for a payment that arrived at the last moment. If you haven’t paid, ask the tutor for a new invoice.</Notice>;
   return null;
 }
 
@@ -189,7 +189,7 @@ function Pay({ checkout, payment, clockOffset }: { checkout: Checkout; payment: 
       </Disclosure>
 
       <Disclosure title="Pay manually">
-        <Notice tone="warn" title="Send the exact amount, in one payment">A different amount or asset won’t settle this invoice, and only the merchant can refund you.</Notice>
+        <Notice tone="warn" title="Send the exact amount, in one payment">A different amount or asset won’t settle this invoice, and only the tutor can refund you.</Notice>
         <div className="mt-3">
           <CopyValue label="Amount" value={exactAmount(invoice.amount_usdc)} />
           <CopyValue label="Address" value={invoice.muxed_address} note="It starts with M and identifies this invoice. If your wallet doesn’t accept it, use another way to pay." />

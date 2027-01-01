@@ -37,7 +37,7 @@ function PayoutAddress() {
         </p>
       )}
       {saved && (
-        <Notice tone="ok" title="Payout address saved" action={first ? <ButtonLink href="/dashboard/invoices/new">Create your first invoice</ButtonLink> : undefined}>
+        <Notice tone="ok" title="Payout address saved" action={first ? <ButtonLink href="/dashboard/courses/new">Create your first course</ButtonLink> : undefined}>
           New invoices will be paid to this account.{!first && ' Invoices you already created still pay to the old one.'}
         </Notice>
       )}
@@ -77,8 +77,8 @@ function Name() {
   return (
     <section aria-labelledby="profile" className="space-y-5 border-t border-line pt-8">
       <div>
-        <h2 id="profile" className="text-xl font-bold">Business name</h2>
-        <p className="mt-1 text-muted">Payers see this at checkout. Your login email is <span className="break-all">{merchant.email}</span>.</p>
+        <h2 id="profile" className="text-xl font-bold">Your name or tutoring school</h2>
+        <p className="mt-1 text-muted">Students see this when they pay. Your login email is <span className="break-all">{merchant.email}</span>.</p>
       </div>
       <form className="space-y-5" onSubmit={(e) => {
         e.preventDefault();

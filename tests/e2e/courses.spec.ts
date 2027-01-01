@@ -10,16 +10,16 @@ const viaFreighter = { name: 'Continue with Freighter' };
 
 test.beforeEach(async ({ page }) => { await signUp(page, { name: 'Ada' }); });
 
-test('from "Don’t start yet" to green to paid', async ({ page, context }) => {
+test('from "Don’t teach yet" to green to paid', async ({ page, context }) => {
   // The freelancer creates the job.
-  await page.goto('/dashboard/jobs');
-  await page.getByRole('link', { name: 'New job' }).click();
+  await page.goto('/dashboard/courses');
+  await page.getByRole('link', { name: 'New course' }).click();
   await page.getByRole('button', { name: 'Create link' }).click();
-  await expect(page.getByLabel('What will you deliver?')).toBeFocused();
-  await page.getByLabel('What will you deliver?').fill('Logo and brand guide');
+  await expect(page.getByLabel('What will you teach?')).toBeFocused();
+  await page.getByLabel('What will you teach?').fill('IGCSE maths, 8 lessons');
   await page.getByLabel('Price in dollars').fill('800');
   await page.getByRole('button', { name: 'Create link' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t start yet');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t teach yet');
   await expect(page.locator(light('off'))).toBeVisible();
   const id = page.url().split('/').pop()!;
 
@@ -27,8 +27,8 @@ test('from "Don’t start yet" to green to paid', async ({ page, context }) => {
   const client = await context.newPage();
   const { state } = await stubFreighter(client);
   const horizon = await stubHorizon(client);
-  await client.goto(`/job/${id}`);
-  await expect(client.getByRole('heading', { level: 1 })).toHaveText('Lock $800.00 so Ada can start');
+  await client.goto(`/course/${id}`);
+  await expect(client.getByRole('heading', { level: 1 })).toHaveText('Lock $800.00 so Ada can start teaching');
   await client.getByRole('button', { name: 'Lock $800.00' }).click();
   await client.getByRole('button', viaFreighter).click();
   await expect(client.getByText('Sent. Waiting for the network…')).toBeVisible();
@@ -36,20 +36,20 @@ test('from "Don’t start yet" to green to paid', async ({ page, context }) => {
   await expect(client.locator(light('on'))).toHaveCount(0);
   expect([state.signatures, horizon.posts.length]).toEqual([1, 1]);
   await onLedger(page.request, id, locked());
-  await expect(client.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked. Ada can start.');
+  await expect(client.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked. Ada can start teaching.');
 
   // The freelancer's page turns green by itself.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked for you. Start.', { timeout: 12_000 });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked for you. Start teaching.', { timeout: 12_000 });
   await expect(page.locator(light('on'))).toBeVisible();
 
   await onLedger(page.request, id, delivered());
   await client.reload();
-  await expect(client.getByRole('heading', { level: 1 })).toHaveText('Ada says it’s done');
+  await expect(client.getByRole('heading', { level: 1 })).toHaveText('Ada says the lessons are finished');
   await client.getByRole('button', { name: 'Approve and pay $800.00' }).click();
   await client.getByRole('button', viaFreighter).click();
   await expect(client.getByText('Sent. Waiting for the network…')).toBeVisible();
   await onLedger(page.request, id, { status: 'settled', outcome: 'approved', to_freelancer: '800.0000000' });
-  await expect(client.getByText('The client approved the work. $800.00 went to Ada.')).toBeVisible();
+  await expect(client.getByText('The student approved the lessons. $800.00 went to Ada.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('You were paid $800.00');
 });
@@ -57,19 +57,19 @@ test('from "Don’t start yet" to green to paid', async ({ page, context }) => {
 test('never says start when a blocked wallet locked the money', async ({ page }) => {
   const { id } = await createJob(page);
   await onLedger(page.request, id, { problem: 'client_blocked' });
-  await page.goto(`/dashboard/jobs/${id}`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t start');
+  await page.goto(`/dashboard/courses/${id}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t teach');
   await expect(page.locator(light('on'))).toHaveCount(0);
-  await page.goto('/dashboard/jobs');
-  await expect(page.getByText('Don’t start', { exact: true })).toBeVisible();
+  await page.goto('/dashboard/courses');
+  await expect(page.getByText('Don’t teach', { exact: true })).toBeVisible();
 });
 
 test('money from a blocked wallet has a way back', async ({ page }) => {
   const { id } = await createJob(page);
   await onLedger(page.request, id, { problem: 'client_blocked', client: 'GCLIENT', deliver_by: at(DAY) });
-  await page.goto(`/dashboard/jobs/${id}`);
+  await page.goto(`/dashboard/courses/${id}`);
   await expect(page.getByRole('button', { name: 'Give the money back' })).toBeVisible();
-  await page.goto(`/job/${id}`);
+  await page.goto(`/course/${id}`);
   await expect(page.getByText(/Ada can return it now, or you can take it back after/)).toBeVisible();
   await expect(page.locator('main').getByRole('button')).toHaveCount(0);
   await onLedger(page.request, id, { deliver_by: at(-1000) });
@@ -81,16 +81,16 @@ test('money from a blocked wallet has a way back', async ({ page }) => {
 test('warns when the last ledger check is old or Stargate is unreachable', async ({ page }) => {
   const { id } = await createJob(page);
   await onLedger(page.request, id, { ...locked(), synced_at: at(-10 * 60_000) });
-  await page.goto(`/dashboard/jobs/${id}`);
+  await page.goto(`/dashboard/courses/${id}`);
   await expect(page.getByText('This may be out of date')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wait. We can’t check the money right now.');
   await expect(page.locator(light('on'))).toHaveCount(0);
-  await page.goto('/dashboard/jobs');
+  await page.goto('/dashboard/courses');
   await expect(page.getByText('Open to check')).toBeVisible();
-  await page.goto(`/job/${id}`);
+  await page.goto(`/course/${id}`);
   await expect(page.getByText('This may be out of date')).toBeVisible();
   await expect(page.locator(light('on'))).toHaveCount(0);
-  await page.goto(`/dashboard/jobs/${id}`);
+  await page.goto(`/dashboard/courses/${id}`);
   await onLedger(page.request, id, { synced_at: null });
   await page.reload();
   await expect(page.locator(light('on'))).toBeVisible();
@@ -104,19 +104,19 @@ test('a wrong clock on this device changes nothing', async ({ page }) => {
   const { id } = await createJob(page);
   await onLedger(page.request, id, { ...locked(), deliver_by: at(-60_000) });
   await page.clock.install({ time: Date.now() - 20 * 60_000 });
-  await page.goto(`/dashboard/jobs/${id}`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The time to deliver is over');
+  await page.goto(`/dashboard/courses/${id}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The time to teach is over');
   await onLedger(page.request, id, locked());
   await page.clock.setSystemTime(Date.now() + 20 * 60_000);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked for you. Start.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('$800.00 is locked for you. Start teaching.');
   await expect(page.getByText('This may be out of date')).toHaveCount(0);
 });
 
 test('never says paid while the money is still in the contract', async ({ page }) => {
   const { id } = await createJob(page);
   await onLedger(page.request, id, { ...delivered(), status: 'settled', outcome: 'approved', to_freelancer: '800.0000000', freelancer_due: '800.0000000' });
-  for (const path of [`/dashboard/jobs/${id}`, `/job/${id}`]) {
+  for (const path of [`/dashboard/courses/${id}`, `/course/${id}`]) {
     await page.goto(path);
     await expect(page.getByText('$800.00 belongs to Ada, whose wallet couldn’t receive it yet.')).toBeVisible();
     await expect(page.locator(light('on'))).toHaveCount(0);
@@ -126,7 +126,7 @@ test('never says paid while the money is still in the contract', async ({ page }
 
 test('the client sees the full address the money goes to', async ({ page }) => {
   const { id, freelancer } = await createJob(page);
-  await page.goto(`/job/${id}`);
+  await page.goto(`/course/${id}`);
   await expect(page.getByRole('link', { name: freelancer })).toHaveAttribute('href', new RegExp(`/account/${freelancer}$`));
 });
 
@@ -136,7 +136,7 @@ test('a sent step waits for its own result, and a refusal says what did not happ
   // The freelancer delivers while the client's wallet is open.
   await stubFreighter(page, { whileSigning: () => onLedger(page.request, id, delivered()) });
   const horizon = await stubHorizon(page);
-  await page.goto(`/job/${id}`);
+  await page.goto(`/course/${id}`);
   const approve = async () => {
     await page.getByRole('button', { name: 'Approve and pay $800.00' }).click();
     // The job was not locked from this browser's practice wallet, so it isn't offered.
@@ -144,11 +144,11 @@ test('a sent step waits for its own result, and a refusal says what did not happ
     await page.getByRole('button', viaFreighter).click();
   };
   await approve();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ada says it’s done');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ada says the lessons are finished');
   await expect(page.getByText('Sent. Waiting for the network…')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Something is wrong' })).toHaveCount(0);
   await onLedger(page.request, id, { status: 'settled', outcome: 'approved', to_freelancer: '800.0000000' });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This job is finished');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This course is finished');
 
   await onLedger(page.request, id, { ...locked(), outcome: null });
   horizon.submit = { codes: { transaction: 'tx_failed', operations: ['function_trapped'] } };
@@ -162,7 +162,7 @@ test('explains what stopped a lock, and a refused or tampered transaction goes n
   const { id } = await createJob(page);
   await stubFreighter(page, { tamper: true });
   const horizon = await stubHorizon(page);
-  await page.goto(`/job/${id}`);
+  await page.goto(`/course/${id}`);
   const lock = async () => { await page.getByRole('button', { name: 'Lock $800.00' }).click(); await page.getByRole('button', viaFreighter).click(); };
   await onLedger(page.request, id, { prepare_error: [422, 'PAYER_INSUFFICIENT_USDC', 'This wallet does not have enough USDC.'] });
   await lock();
@@ -180,10 +180,10 @@ test('explains what stopped a lock, and a refused or tampered transaction goes n
 
 test('each side sees only its own steps, and late steps appear on time', async ({ page }) => {
   const { id } = await createJob(page);
-  const buttons = async (path: string) => { await page.goto(path); await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Job'); await page.waitForTimeout(300); return page.locator('main').getByRole('button').allTextContents(); };
-  const [mine, theirs] = [`/dashboard/jobs/${id}`, `/job/${id}`];
+  const buttons = async (path: string) => { await page.goto(path); await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Course'); await page.waitForTimeout(300); return page.locator('main').getByRole('button').allTextContents(); };
+  const [mine, theirs] = [`/dashboard/courses/${id}`, `/course/${id}`];
   await onLedger(page.request, id, locked());
-  expect(await buttons(mine)).toEqual(['I’ve delivered', 'Give the money back']);
+  expect(await buttons(mine)).toEqual(['I’ve taught every lesson', 'Give the money back']);
   expect(await buttons(theirs)).toEqual(['Approve and pay $800.00']);
   await onLedger(page.request, id, { deliver_by: at(-1000) });
   expect(await buttons(mine)).toEqual(['Give the money back']);
@@ -204,15 +204,15 @@ test('job pages are accessible and fit a phone', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const path of ['/dashboard/jobs', '/dashboard/jobs/new', `/dashboard/jobs/${id}`, `/job/${id}`]) {
+    for (const path of ['/dashboard/courses', '/dashboard/courses/new', `/dashboard/courses/${id}`, `/course/${id}`]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expectAccessible(page);
       await expectNoSidewaysScroll(page);
     }
   }
-  await page.goto('/job/nope');
-  await expect(page.getByRole('heading', { name: 'Job not found' })).toBeVisible();
+  await page.goto('/course/nope');
+  await expect(page.getByRole('heading', { name: 'Course not found' })).toBeVisible();
 });
 
 test('a practice wallet needs nothing installed, and is refused off testnet', async ({ page }) => {
@@ -243,15 +243,15 @@ test('a practice wallet needs nothing installed, and is refused off testnet', as
     if (route.request().method() === 'POST') sent.push(new URLSearchParams(route.request().postData() ?? '').get('tx')!);
     return route.fulfill({ headers: cors, json: { hash: 'ab'.repeat(32), successful: true } });
   });
-  await page.goto('/dashboard/jobs/new');
+  await page.goto('/dashboard/courses/new');
   await page.getByLabel('Your password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Make a practice wallet' }).click();
-  await page.getByLabel('What will you deliver?').fill('Logo');
+  await page.getByLabel('What will you teach?').fill('Algebra');
   await page.getByLabel('Price in dollars').fill('5');
   await page.getByRole('button', { name: 'Create link' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t start yet');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Don’t teach yet');
   const id = page.url().split('/').pop()!;
-  await page.goto(`/job/${id}`);
+  await page.goto(`/course/${id}`);
   const tryLock = async () => { await page.getByRole('button', { name: 'Lock $5.00' }).click(); await page.getByRole('button', { name: 'Try it with a practice wallet' }).click(); };
   await tryLock();
   await expect(page.getByText(/free test money doesn’t cover this price/)).toBeVisible();

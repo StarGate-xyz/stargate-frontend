@@ -121,7 +121,7 @@ export async function expectNoSidewaysScroll(page: Page) {
 
 export type CreatedJob = { id: string; job_url: string; freelancer: string };
 export async function createJob(page: Page, data: Record<string, unknown> = {}): Promise<CreatedJob> {
-  const r = await page.request.post('/api/v1/jobs', { data: { title: 'Logo and brand guide', amount_usdc: '800', deliver_in_days: 14, ...data } });
+  const r = await page.request.post('/api/v1/jobs', { data: { title: 'IGCSE maths, 8 lessons', amount_usdc: '800', deliver_in_days: 14, ...data } });
   expect(r.status()).toBe(201);
   return ((await r.json()) as { job: CreatedJob }).job;
 }

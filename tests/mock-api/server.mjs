@@ -231,14 +231,14 @@ const routes = [
     const m = currentOrKey(req);
     if (!body.title?.trim()) throw invalid('title: required');
     if (typeof body.amount_usdc !== 'string' || !AMOUNT.test(body.amount_usdc) || stroops(body.amount_usdc) === 0n) throw invalid('amount_usdc: must be more than zero');
-    if (!m.stellar_address) throw new Fail(409, 'PAYOUT_ADDRESS_REQUIRED', 'Add a payout address before creating jobs.');
-    if (stroops(body.amount_usdc) > stroops('1000')) throw new Fail(422, 'AMOUNT_TOO_LARGE', 'One job can lock at most 1000 USDC for now.');
+    if (!m.stellar_address) throw new Fail(409, 'PAYOUT_ADDRESS_REQUIRED', 'Add a payout address before creating courses.');
+    if (stroops(body.amount_usdc) > stroops('1000')) throw new Fail(422, 'AMOUNT_TOO_LARGE', 'One course can lock at most 1000 USDC for now.');
     const id = randomUUID();
     const job = {
       id, title: body.title.trim(), amount_usdc: seven(body.amount_usdc), freelancer: m.stellar_address, referee: REFEREE, contract_id: LOCK,
       deliver_days: body.deliver_in_days ?? 14, review_secs: 604_800, status: 'waiting', outcome: null, problem: null, client: null, locked_at: null, deliver_by: null,
       delivered_at: null, review_ends: null, disputed_at: null, referee_ends: null, to_freelancer: null, freelancer_due: '0.0000000', client_due: '0.0000000',
-      created_at: now(), job_url: `${APP_URL}/job/${id}`, merchant_id: m.id,
+      created_at: now(), job_url: `${APP_URL}/course/${id}`, merchant_id: m.id,
     };
     jobs.set(id, job);
     return [201, { job: jobView(job) }];

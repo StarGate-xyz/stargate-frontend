@@ -238,7 +238,7 @@ test('cancelling hides the ways to pay, unless this browser already paid', async
   const { id } = await createInvoice(page);
   await ledger(page.request, id, { cancelling: true });
   await page.goto(`/pay/${id}`);
-  await expect(page.getByText('The merchant is cancelling this invoice')).toBeVisible();
+  await expect(page.getByText('The tutor is cancelling this invoice')).toBeVisible();
   await expect(page.getByRole('button', PAY)).toHaveCount(0);
   await ledger(page.request, id, { status: 'cancelled', cancelling: false });
   await expect(page.getByText('This invoice was cancelled')).toBeVisible();
@@ -250,7 +250,7 @@ test('cancelling hides the ways to pay, unless this browser already paid', async
   await page.getByRole('button', PAY).click();
   await expect(page.getByText('Payment sent.')).toBeVisible();
   await ledger(page.request, second.id, { cancelling: true });
-  await expect(page.getByText('The merchant asked to cancel this invoice.')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('The tutor asked to cancel this invoice.')).toBeVisible({ timeout: 10_000 });
   await ledger(page.request, second.id, { status: 'paid', payment_tx_hash: horizon.hash });
   await expect(page.getByRole('heading', { name: 'Paid' })).toBeVisible();
 });
