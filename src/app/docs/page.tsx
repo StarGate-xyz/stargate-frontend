@@ -38,8 +38,8 @@ export default function DocsPage() {
               <li><a href="/register" className="text-link underline underline-offset-4">Create an account</a> and save your recovery code.</li>
               <li>In Settings, set the Stellar address that should receive your USDC. It needs a <a href="#testnet-usdc" className="text-link underline underline-offset-4">USDC trustline</a>.</li>
               <li>In Developers, create an API key. It starts with <C>sk_test_</C>. Keep it on your server.</li>
-              <li>Create an invoice and send your customer to its <C>payment_url</C>.</li>
-              <li>Wait for the <C>invoice.paid</C> webhook before you deliver anything.</li>
+              <li>Create an invoice and send your student to its <C>payment_url</C>.</li>
+              <li>Wait for the <C>invoice.paid</C> webhook before you teach anything.</li>
             </ol>
             <Code label="Create an invoice">{createInvoice(app)}</Code>
           </Section>
@@ -54,7 +54,7 @@ export default function DocsPage() {
               <li>Go to the <ExternalLink href="https://faucet.circle.com">Circle faucet</ExternalLink>, choose USDC on Stellar testnet, and send some to your address.</li>
             </ol>
             <div className="rounded-card border border-line bg-surface px-4"><CopyValue label="Testnet USDC issuer" value={TESTNET_ISSUER} copy="Copy issuer" /></div>
-            <p className="text-muted">Merchants need steps 1 to 4 to receive payments. Payers need all five. Use two different accounts to try a payment from start to finish.</p>
+            <p className="text-muted">Tutors need steps 1 to 4 to receive payments. Payers need all five. Use two different accounts to try a payment from start to finish.</p>
           </Section>
 
           <Section id="invoices" title="Invoices">

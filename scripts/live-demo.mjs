@@ -1,4 +1,4 @@
-// Plays a whole job in a real browser against a running Stargate, on the real Stellar
+// Plays a whole course in a real browser against a running Stargate, on the real Stellar
 // testnet, with practice wallets. Records a video of both sides.
 //
 //   npm run demo                                  (in stargate-backend)
@@ -38,12 +38,12 @@ async function step(page, button, done) {
   throw new Error(`"${button}" never worked`);
 }
 
-const ada = await open('freelancer');
+const ada = await open('tutor');
 const video = Date.now();
 await ada.goto(BASE);
 await pause(3500);
-await ada.getByRole('link', { name: 'Create your first job' }).first().click();
-await ada.getByLabel('Business name').fill('Ada');
+await ada.getByRole('link', { name: 'Create your first course' }).first().click();
+await ada.getByLabel('Your name or tutoring school').fill('Ada');
 await ada.getByLabel('Email').fill(`demo-${Date.now()}@example.com`);
 await ada.getByLabel('Password').fill(password);
 await ada.getByRole('button', { name: 'Create account' }).click();
@@ -52,43 +52,43 @@ await ada.getByRole('button', { name: 'Continue' }).click();
 for (let i = 0; ; i++) {
   await ada.getByLabel('Your password').fill(password);
   await ada.getByRole('button', { name: 'Make a practice wallet' }).click();
-  const next = await Promise.race([ada.getByLabel('What will you deliver?').waitFor({ timeout: SLOW }).then(() => 'ok'), trouble(ada).waitFor({ timeout: SLOW }).then(() => 'again', () => 'again')]);
+  const next = await Promise.race([ada.getByLabel('What will you teach?').waitFor({ timeout: SLOW }).then(() => 'ok'), trouble(ada).waitFor({ timeout: SLOW }).then(() => 'again', () => 'again')]);
   if (next === 'ok') break;
   if (i === 3) throw new Error('No practice wallet');
   say(`again: ${await trouble(ada).innerText()}`);
 }
-say('freelancer has a practice wallet');
-await ada.getByLabel('What will you deliver?').fill('Logo and brand guide');
+say('tutor has a practice wallet');
+await ada.getByLabel('What will you teach?').fill('IGCSE maths, 8 lessons');
 await ada.getByLabel('Price in dollars').fill('5');
 await pause(1000);
 await ada.getByRole('button', { name: 'Create link' }).click();
-await title(ada, 'Don’t start yet');
+await title(ada, 'Don’t teach yet');
 say('the light is grey');
 await pause(2500);
 await ada.screenshot({ path: `${OUT}/1-grey.png` });
 
-const client = await open('client');
-say(`client joins ${((Date.now() - video) / 1000).toFixed(1)} s into the video`);
-await client.goto(`${BASE}/job/${ada.url().split('/').pop()}`);
-await title(client, 'Lock $5.00 so Ada can start');
+const client = await open('student');
+say(`student joins ${((Date.now() - video) / 1000).toFixed(1)} s into the video`);
+await client.goto(`${BASE}/course/${ada.url().split('/').pop()}`);
+await title(client, 'Lock $5.00 so Ada can start teaching');
 await pause(2500);
-await client.screenshot({ path: `${OUT}/2-client.png` });
-await step(client, 'Lock $5.00', '$5.00 is locked. Ada can start.');
-say('the client locked the price');
-await title(ada, '$5.00 is locked for you. Start.');
-say('the freelancer sees green');
+await client.screenshot({ path: `${OUT}/2-student.png` });
+await step(client, 'Lock $5.00', '$5.00 is locked. Ada can start teaching.');
+say('the student locked the price');
+await title(ada, '$5.00 is locked for you. Start teaching.');
+say('the tutor sees green');
 await pause(3000);
 await ada.screenshot({ path: `${OUT}/3-green.png` });
-await step(ada, 'I’ve delivered', 'Delivered. The money is still locked for you.');
+await step(ada, 'I’ve taught every lesson', 'Lessons finished. The money is still locked for you.');
 say('delivered');
-await title(client, 'Ada says it’s done');
+await title(client, 'Ada says the lessons are finished');
 await pause(2500);
 await client.screenshot({ path: `${OUT}/4-check.png` });
-await step(client, 'Approve and pay $5.00', 'This job is finished');
+await step(client, 'Approve and pay $5.00', 'This course is finished');
 say('approved');
 await title(ada, 'You were paid $5.00');
 await pause(3500);
 await ada.screenshot({ path: `${OUT}/5-paid.png` });
 say('PASS');
-for (const [name, page] of [['freelancer', ada], ['client', client]]) { await page.context().close(); await page.video().saveAs(`${OUT}/${name}.webm`); }
+for (const [name, page] of [['tutor', ada], ['student', client]]) { await page.context().close(); await page.video().saveAs(`${OUT}/${name}.webm`); }
 await browser.close();

@@ -1,6 +1,8 @@
 # stargate-frontend
 
-The web app of **Stargate**: a client locks the full price of a job before a freelancer starts, and the freelancer's page turns green. "Don't start until it's green."
+The web app of **Stargate**: a student locks the full fee for a course before the first lesson, and the tutor's page turns green. "Don't teach until it's green."
+
+In the contract and the API, a course is called a `job`, the tutor is `freelancer` and the student is `client`. Those names are part of the deployed contract, and of the hash each payment is stored under, so they stay.
 
 **To try it, use the one-command demo in [stargate-backend](https://github.com/StarGate-xyz/stargate-backend#try-it-one-command).** It starts this app too.
 
@@ -14,10 +16,10 @@ The web app of **Stargate**: a client locks the full price of a job before a fre
 
 **Testnet beta.** The pages below work and are tested against a mock of the API. Nothing here has been audited, and it is not ready for real money. The embeddable widget from the original plan is not built.
 
-- **Jobs** (`/dashboard/jobs`, `/job/:id`): grey until the client's money is locked, green when it is. Each step is signed in the person's own wallet.
-- **Practice wallets** (testnet only): made in the browser and filled with free test USDC, so anyone can play both sides of a job without installing anything.
+- **Courses** (`/dashboard/courses`, `/course/:id`): grey until the student's money is locked, green when it is. Each step is signed in the person's own wallet.
+- **Practice wallets** (testnet only): made in the browser and filled with free test USDC, so anyone can play both sides of a course without installing anything.
 - **Hosted checkout** (`/pay/:id`): pay with Freighter or Albedo, scan a SEP-0007 code with a mobile wallet, or pay by hand. The payer signs in their own wallet and the browser submits straight to Horizon.
-- **Merchant dashboard**: invoices, payments that didn't match, API keys, webhooks, payout address.
+- **Tutor dashboard**: courses, invoices, payments that didn't match, API keys, webhooks, payout address.
 - **Accounts**: email and password, with a one-time recovery code instead of reset emails.
 - **Docs** (`/docs`): quickstart, webhook verification and how to get testnet USDC.
 
@@ -27,9 +29,9 @@ The web app of **Stargate**: a client locks the full price of a job before a fre
 - Before a wallet sees a transaction, the page decodes it and refuses anything but this invoice's exact amount, asset and address.
 - The transaction hash is computed and stored in the tab before submitting. If the connection drops, the page asks the ledger about that exact transaction, and offers another try only once it can no longer land.
 
-## How the green light protects the freelancer
+## How the green light protects the tutor
 
-- It is green only while the price is locked, there is time left to deliver, and the ledger was read in the last two minutes. If Stargate can't check, the page says to wait.
+- It is green only while the price is locked, there is time left to teach, and the ledger was read in the last two minutes. If Stargate can't check, the page says to wait.
 - The server's clock decides, not the device's.
 - The lock contract is fixed in the app. Before a wallet sees a transaction, the page builds the expected call itself and refuses anything else, even if the API sent it.
 
@@ -70,7 +72,7 @@ npm run test:e2e                              # starts the app and the mock by i
 
 If port 3100 is taken, set `E2E_URL` (for example `http://localhost:3170`).
 
-`scripts/live-demo.mjs` plays a whole job in a real browser on the real testnet and records it.
+`scripts/live-demo.mjs` plays a whole course in a real browser on the real testnet and records it.
 
 If port 3101 is taken, set `MOCK_URL` (for example `http://localhost:3199`) for the tests and use the same port in `API_URL`.
 

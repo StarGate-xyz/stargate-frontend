@@ -20,7 +20,7 @@ export function Receipt({ invoice, network, ownHash }: { invoice: CheckoutInvoic
       <div className="p-6">
         {ownHash && hash && ownHash !== hash && (
           <div className="mb-4">
-            <Notice tone="warn" title="A different payment settled this invoice" action={<ExternalLink href={explorerTx(ownHash, network)}>View your transaction</ExternalLink>}>If yours also went through, ask the merchant for a refund.</Notice>
+            <Notice tone="warn" title="A different payment settled this invoice" action={<ExternalLink href={explorerTx(ownHash, network)}>View your transaction</ExternalLink>}>If yours also went through, ask the tutor for a refund.</Notice>
           </div>
         )}
         <dl className="divide-y divide-line">

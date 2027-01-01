@@ -5,7 +5,7 @@ export const createInvoice = (appUrl: string) => `curl ${appUrl}/api/v1/invoices
   -H "Idempotency-Key: order-1042" \\
   -d '{
     "amount_usdc": "12.50",
-    "description": "Two bags of coffee",
+    "description": "Two maths lessons",
     "reference": "order-1042"
   }'`;
 

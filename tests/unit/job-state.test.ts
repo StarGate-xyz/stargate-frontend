@@ -32,7 +32,7 @@ describe('when a sent step is over', () => {
 });
 
 it('a refused step says what did not happen, not that a payment failed', () => {
-  expect(problemFromStep('deliver', ['tx_failed']).body).toMatch(/^Your delivery was not recorded\. The job may have moved on/);
+  expect(problemFromStep('deliver', ['tx_failed']).body).toMatch(/^The lessons were not marked as finished\. The course may have moved on/);
   expect(problemFromStep('lock', ['tx_too_late']).body).toContain('no USDC left your wallet');
   for (const code of ['tx_failed', 'tx_insufficient_balance', 'tx_insufficient_fee', 'tx_bad_auth']) expect(problemFromStep('refund', [code]).body).toMatch(/^The money was not given back\./);
 });

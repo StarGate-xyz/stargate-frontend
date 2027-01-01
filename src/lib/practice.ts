@@ -48,7 +48,7 @@ function refusal(err: unknown): string[] {
 async function patiently<T>(work: () => Promise<T>): Promise<T> {
   for (let i = 1; ; i++) {
     try { return await work(); } catch (err) {
-      if (refusal(err).some((c) => OUT_OF_MONEY.includes(c))) throw new WalletError('failed', 'Its free test money doesn’t cover this price. Try a smaller job, or open this link in a private window to get a new practice wallet.');
+      if (refusal(err).some((c) => OUT_OF_MONEY.includes(c))) throw new WalletError('failed', 'Its free test money doesn’t cover this price. Try a cheaper course, or open this link in a private window to get a new practice wallet.');
       if (i === TRIES) throw new WalletError('failed', `The test network is not answering: ${(err as Error).message}`);
       await new Promise((done) => setTimeout(done, 1_500 * i));
     }

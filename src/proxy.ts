@@ -41,7 +41,7 @@ export function proxy(request: NextRequest) {
   headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
-  if (pathname.startsWith('/pay/') || pathname.startsWith('/job/') || pathname.startsWith('/dashboard')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (pathname.startsWith('/pay/') || pathname.startsWith('/course/') || pathname.startsWith('/dashboard')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;
 }
 

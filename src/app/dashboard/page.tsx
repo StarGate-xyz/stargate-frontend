@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { ButtonLink, LoadError, Loading, Notice } from '@/components/ui';
 import { formatUsdc } from '@/lib/amount';
-import type { Invoice, Stats } from '@/lib/types';
+import type { Invoice, Job, Stats } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
+import { CourseList } from './courses/course-list';
 import { InvoiceTable } from './invoice-table';
 import { useMerchant } from './shell';
 
@@ -12,14 +13,16 @@ export default function OverviewPage() {
   const { merchant } = useMerchant();
   const stats = useApi<Stats>('/merchants/me/stats');
   const recent = useApi<{ invoices: Invoice[] }>('/invoices?limit=5');
+  const courses = useApi<{ jobs: Job[] }>('/jobs?limit=5');
   const attention = stats.data?.attention_count ?? 0;
   const ready = Boolean(merchant.stellar_address);
   const hasInvoice = Boolean(recent.data?.invoices.length);
+  const hasCourse = Boolean(courses.data?.jobs.length);
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
-        {ready && hasInvoice && <ButtonLink href="/dashboard/invoices/new">New invoice</ButtonLink>}
+        {ready && <ButtonLink href="/dashboard/courses/new">New course</ButtonLink>}
       </div>
 
       {attention > 0 && (
@@ -29,9 +32,19 @@ export default function OverviewPage() {
         </Notice>
       )}
 
-      {stats.data && recent.data && !(ready && hasInvoice) && <Checklist ready={ready} hasInvoice={hasInvoice} stats={stats.data} />}
+      {stats.data && courses.data && !(ready && hasCourse) && <Checklist ready={ready} hasCourse={hasCourse} stats={stats.data} />}
 
-      <section aria-label="Totals">
+      <section aria-labelledby="courses">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 id="courses" className="text-xl font-bold">Recent courses</h2>
+          {hasCourse && <Link href="/dashboard/courses" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">All courses</Link>}
+        </div>
+        {courses.error && !courses.data ? <LoadError message={courses.error} onRetry={courses.reload} /> : !courses.data ? <Loading label="Loading courses" />
+          : hasCourse ? <CourseList courses={courses.data.jobs} />
+          : <p className="rounded-card border border-dashed border-control p-6 text-muted">Courses you create show up here.</p>}
+      </section>
+
+      <section aria-label="Invoice totals">
         {stats.error && !stats.data ? <LoadError message={stats.error} onRetry={stats.reload} /> : !stats.data ? <Loading label="Loading totals" /> : (
           <dl className="grid gap-6 border-y border-line py-6 sm:grid-cols-[2fr_1fr_1fr]">
             <div>
@@ -57,10 +70,10 @@ export default function OverviewPage() {
   );
 }
 
-function Checklist({ ready, hasInvoice, stats }: { ready: boolean; hasInvoice: boolean; stats: Stats }) {
+function Checklist({ ready, hasCourse, stats }: { ready: boolean; hasCourse: boolean; stats: Stats }) {
   const steps = [
     { done: ready, title: 'Set your payout address', body: 'The Stellar account that receives your USDC.', href: '/dashboard/settings', action: 'Set address' },
-    { done: hasInvoice, title: 'Create your first invoice', body: 'You get a payment link to share.', href: '/dashboard/invoices/new', action: 'Create invoice', blocked: !ready },
+    { done: hasCourse, title: 'Create your first course', body: 'You get a link to send to your student.', href: '/dashboard/courses/new', action: 'Create course', blocked: !ready },
     { done: stats.has_api_key || stats.has_webhook, title: 'Connect your server', body: 'Optional. Create invoices with an API key and get told by webhook when they’re paid.', href: '/dashboard/developers', action: 'Open developers', optional: true },
   ];
   const next = steps.findIndex((s) => !s.done);

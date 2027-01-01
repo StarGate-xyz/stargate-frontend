@@ -15,24 +15,24 @@ export default function LandingPage() {
       <main id="main">
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-20">
           <div>
-            <h1 className="text-5xl font-bold tracking-[-0.035em] sm:text-6xl lg:text-7xl">Don’t start until it’s green.</h1>
-            <p className="mt-6 max-w-xl text-lg text-muted">For freelancers with clients far away. Your client locks the full price before you begin. You see it’s there, do the work, and get paid seconds after they approve. If they go quiet, you’re paid anyway.</p>
+            <h1 className="text-5xl font-bold tracking-[-0.035em] sm:text-6xl lg:text-7xl">Don’t teach until it’s green.</h1>
+            <p className="mt-6 max-w-xl text-lg text-muted">For tutors who teach online. Your student locks the full course fee before the first lesson. You see it’s there, you teach, and you’re paid seconds after they approve. If they go quiet, you’re paid anyway.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/register" className="px-6 text-lg">Create your first job</ButtonLink>
-              <ButtonLink href="#rules" variant="secondary" className="px-6 text-lg">Who can move the money?</ButtonLink>
+              <ButtonLink href="/register" className="px-6 text-lg">Create your first course</ButtonLink>
+              <ButtonLink href="#rules" variant="secondary" className="px-6 text-lg">Is my money safe?</ButtonLink>
             </div>
-            <p className="mt-5 max-w-xl border-l-4 border-warn pl-3 text-sm">Stargate runs on <strong>Stellar testnet</strong> today. Try a whole job with free test money. There is nothing to install.</p>
+            <p className="mt-5 max-w-xl border-l-4 border-warn pl-3 text-sm">Stargate runs on <strong>Stellar testnet</strong> today. Try a whole course with free test money. There is nothing to install.</p>
           </div>
           <TwoLights />
         </section>
 
         <section aria-labelledby="how" className="border-y border-line bg-surface">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[20rem_1fr] lg:py-24">
-            <h2 id="how" className="text-4xl font-bold tracking-tight">From “can you start?” to paid</h2>
+            <h2 id="how" className="text-4xl font-bold tracking-tight">From “when can we start?” to paid</h2>
             <ol className="relative ml-4 space-y-10 border-l-2 border-line pl-8">
-              <Step n={1} title="You send a link">Say what you’ll deliver, for how much, and by when. Your light is grey: don’t start yet.</Step>
-              <Step n={2} title="Your client locks the price">All of it, before you begin. The money leaves their wallet and waits in a public contract. Your light turns green.</Step>
-              <Step n={3} title="You deliver">Send the work and press “I’ve delivered”. Your client has 7 days to check it.</Step>
+              <Step n={1} title="You send a link">Say what you’ll teach, for how much, and by when. Your light is grey: don’t teach yet.</Step>
+              <Step n={2} title="Your student locks the fee">All of it, before the first lesson. A parent can do it for them. The money leaves their wallet and waits in a public contract. Your light turns green.</Step>
+              <Step n={3} title="You teach">After the last lesson, press “I’ve taught every lesson”. Your student has 7 days to object.</Step>
               <Step n={4} title="You’re paid">Seconds after they approve, or when the 7 days end without a word from them.</Step>
             </ol>
           </div>
@@ -40,11 +40,11 @@ export default function LandingPage() {
 
         <section aria-labelledby="rules" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
           <h2 id="rules" className="max-w-2xl text-4xl font-bold tracking-tight">Who can move the money? The rules, and nobody else.</h2>
-          <p className="mt-5 max-w-2xl text-lg text-muted">Locked money sits in a contract on Stellar with no owner, no pause button and no way to change it. That includes us. Every ending has a deadline, so it can’t get stuck between you.</p>
+          <p className="mt-5 max-w-2xl text-lg text-muted">The fee doesn’t sit with the tutor, and it doesn’t sit with us. It waits in a contract on Stellar with no owner, no pause button and no way to change it. Every ending has a deadline, so it can’t get stuck between you.</p>
           <dl className="mt-10 grid gap-x-16 md:grid-cols-2">
-            <Fact term="The client approves">All of it goes to the freelancer.</Fact>
-            <Fact term="The client says nothing for 7 days after delivery">All of it goes to the freelancer. Anyone can trigger it.</Fact>
-            <Fact term="Nothing is delivered in time">The client takes all of it back.</Fact>
+            <Fact term="The student approves">All of it goes to the tutor.</Fact>
+            <Fact term="The student says nothing for 7 days after the last lesson">All of it goes to the tutor. Anyone can trigger it.</Fact>
+            <Fact term="The tutor never finishes the lessons">Once the time is up, the student takes all of it back.</Fact>
             <Fact term="They disagree">A referee, named before the money is locked, decides who gets what. If the referee stays silent for 30 days, it is split in half.</Fact>
           </dl>
           <p className="mt-8 max-w-2xl text-muted">Don’t take our word for it: <a href={CONTRACT} className={LINK}>look at the contract on Stellar</a> or <a href="https://github.com/StarGate-xyz" className={LINK}>read the code</a>.</p>
@@ -56,9 +56,11 @@ export default function LandingPage() {
             <div className="divide-y divide-line border-y border-line">
               <Question q="Can I use it with real money?">Not yet. The contract hasn’t been audited, so Stargate only runs on Stellar’s test network.</Question>
               <Question q="How do I know the green light is true?">The place where the money waits is worked out from the exact terms: the price, your address, the deadlines and the referee. If anything differs, there is nothing at that place and the light stays grey.</Question>
-              <Question q="Does my client need a crypto wallet?">For now, yes. On testnet we make a practice wallet in the browser, so you can both try it in a minute. Paying by card isn’t built.</Question>
+              <Question q="Does my student need a crypto wallet?">For now, yes. On testnet we make a practice wallet in the browser, so you can both try it in a minute. Paying by card isn’t built.</Question>
+              <Question q="What if the student is under 18?">A parent or guardian should agree the course and lock the fee from their own wallet. Stargate doesn’t check who tutors are or what they’re qualified to teach, so do that before the first lesson.</Question>
+              <Question q="What if we stop halfway?">If you both agree, the tutor can give all of it back, or the student can approve all of it. If you don’t, the referee can split it once the tutor has marked the lessons finished. Short courses keep that risk small.</Question>
               <Question q="Who is the referee?">On testnet, we are. Before real money, it has to be someone independent that both sides accept.</Question>
-              <Question q="What can’t it do?">It can’t judge the work. If you deliver nothing and your client isn’t looking, silence still pays you, so clients should watch for the delivery. It locks the whole price at once, up to $1,000.</Question>
+              <Question q="What can’t it do?">It doesn’t know whether a lesson happened. If a tutor says the course is finished and the student doesn’t answer for 7 days, the tutor is paid, so students should watch for that. It locks one price for the whole course, up to $1,000 and 60 days. For a longer course, use one link per month.</Question>
             </div>
           </div>
         </section>
@@ -68,14 +70,14 @@ export default function LandingPage() {
             <h2 id="developers" className="max-w-xl text-4xl font-bold tracking-tight">Already trust each other? Send a plain invoice.</h2>
             <Link href="/docs" className={`${LINK} inline-flex min-h-11 items-center`}>Full documentation</Link>
           </div>
-          <p className="mt-5 max-w-2xl text-lg text-muted">Your client pays straight from their wallet to yours. One request creates the payment link, and a signed webhook tells your server when the ledger has it.</p>
+          <p className="mt-5 max-w-2xl text-lg text-muted">Your student pays straight from their wallet to yours. One request creates the payment link, and a signed webhook tells your server when the ledger has it.</p>
           <div className="mt-8 max-w-3xl"><Code label="Create an invoice">{createInvoice(appUrl())}</Code></div>
         </section>
 
-        <section className="bg-[#0d0f1a] text-[#eceef6]">
+        <section className="bg-[#14251d] text-[#f3f1e7]">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 py-16 sm:px-6">
-            <h2 className="max-w-xl text-4xl font-bold tracking-tight">Be your own first client.</h2>
-            <ButtonLink href="/register" className="px-6 text-lg focus-visible:outline-white">Create your first job</ButtonLink>
+            <h2 className="max-w-xl text-4xl font-bold tracking-tight">Be your own first student.</h2>
+            <ButtonLink href="/register" className="px-6 text-lg focus-visible:outline-white">Create your first course</ButtonLink>
           </div>
         </section>
       </main>
@@ -84,17 +86,17 @@ export default function LandingPage() {
   );
 }
 
-/** The product in one picture: the same job, before and after the client locks the price. */
+/** The product in one picture: the same course, before and after the student locks the fee. */
 function TwoLights() {
   return (
-    <figure aria-label="A job before and after the client locks the price" className="space-y-4">
+    <figure aria-label="A course before and after the student locks the fee" className="space-y-4">
       <div className="rounded-card border-2 border-line bg-sunken p-6">
-        <div className="flex items-center gap-4"><span aria-hidden="true" className="size-8 shrink-0 rounded-full bg-control" /><p className="text-2xl font-bold tracking-tight">Don’t start yet</p></div>
-        <p className="mt-2 text-muted">Your client hasn’t locked the $800.</p>
+        <div className="flex items-center gap-4"><span aria-hidden="true" className="size-8 shrink-0 rounded-full bg-control" /><p className="text-2xl font-bold tracking-tight">Don’t teach yet</p></div>
+        <p className="mt-2 text-muted">Your student hasn’t locked the $200.</p>
       </div>
       <div className="rounded-card border-2 border-ok bg-ok-tint p-6 sm:p-8">
-        <div className="flex items-center gap-4"><span aria-hidden="true" className="size-10 shrink-0 rounded-full bg-ok" /><p className="text-3xl font-bold tracking-tight">$800 is locked for you. Start.</p></div>
-        <p className="mt-3">Your client can’t take it back while you work.</p>
+        <div className="flex items-center gap-4"><span aria-hidden="true" className="size-10 shrink-0 rounded-full bg-ok" /><p className="text-3xl font-bold tracking-tight">$200 is locked for you. Start teaching.</p></div>
+        <p className="mt-3">Your student can’t take it back while you teach.</p>
       </div>
     </figure>
   );

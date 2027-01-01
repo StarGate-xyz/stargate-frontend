@@ -73,7 +73,7 @@ const termsValue = (t: Terms) => join(
 export const lockKey = async (t: Terms): Promise<Uint8Array> => new Uint8Array(await crypto.subtle.digest('SHA-256', termsValue(t)));
 
 export async function checkStep(xdr: string, action: JobAction, signer: string, job: Terms & Pick<Job, 'contract_id'>): Promise<PreparedStep> {
-  if (job.contract_id !== LOCK_CONTRACT) throw new UnexpectedTransaction('This job uses a contract we don’t know.');
+  if (job.contract_id !== LOCK_CONTRACT) throw new UnexpectedTransaction('This course uses a contract we don’t know.');
   const args = action === 'lock' ? [accountValue(signer), termsValue(job)] : [bytesValue(await lockKey(job))];
   const expected = join(u32(0), contractAddress(job.contract_id), text(action), u32(args.length), ...args);
   try {
